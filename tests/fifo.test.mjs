@@ -54,6 +54,8 @@ function live(t,count,options={}){
       return options.start?.(index,sent)??fake({taskId:String(index)});
     }
     const id=Number(path.searchParams.get("taskId"));
+    const response=options.poll?.(id);
+    if(response)return response;
     if(options.fail===id)return fake({state:"fail"});
     if(!completed.has(id))return fake({state:"generating"});
     const tracks=options.twoTakes?[{id:"other"},{id:"verified"}]:[{}];
@@ -69,8 +71,9 @@ function live(t,count,options={}){
     },
     async putTrack(path){stored.push(path);},
   };
-  async function request(body,i,store=data){
+  async function request(body,i,store=data,panel="screen"){
     const headers={"content-type":"application/json",...(i===undefined?{"x-live-host":"test"}:{"x-live-team":"local-"+i})};
+    if(i===undefined)headers["x-live-panel"]=panel;
     const path=body?(i===undefined?"host":"team"):"state";
     const result=await app.fetch(new Request("http://localhost/api/live/"+path,{
       method:body?"POST":"GET",headers,body:JSON.stringify(body),
@@ -87,6 +90,7 @@ function live(t,count,options={}){
     assert.equal(result.status,200);
   }
   return {get room(){return room;},sent,stored,completed,request,drain,tick,
+    resume:(confirm=true)=>request({action:"resumeMusic",confirm},undefined,data,"control"),
     approve:(i,cold=false)=>request(approval(i),i,cold?{...data}:data)};
 }
 
@@ -163,6 +167,107 @@ test("an explicit rate-limit rejection can retry safely and stores only the veri
   const {state}=await f.request(undefined,0);
   assert.equal(state.me.versions.length,1);
   assert.equal(state.me.versions[0].lyricsCheck,"checked");
+});
+
+test("two credit rejections freeze the original batch and later approvals until an operator resumes",async t=>{
+  let denied=true;
+  const f=live(t,5,{start:i=>denied?(i===2?Response.json({code:402}):new Response(null,{status:402})):undefined});
+  await Promise.all([2,0,3,1].map(i=>f.approve(i)));
+  await f.drain();
+  const ids=f.room.teams.slice(0,4).map(team=>team.job.id);
+  assert.deepEqual(f.sent,[2,0]);
+  assert.ok(f.room.musicPaused);
+  assert.equal((await f.approve(4,true)).status,200);
+  await f.tick(1800);
+  const host=(await f.request()).state;
+  assert.equal(host.musicPaused,true);
+  assert.ok(host.teams.every(team=>team.work==="generating"&&team.queued));
+  const tablet=(await f.approve(2,true)).state;
+  assert.equal(tablet.me.draft.title,"Titre 2");
+  assert.match(tablet.me.progress,/pause/);
+  assert.doesNotMatch(JSON.stringify(tablet),/crédits|Kie|musicPaused/i);
+  assert.equal((await f.resume(false)).status,400);
+  assert.equal((await f.request({action:"resumeMusic",confirm:true})).status,400);
+  assert.equal((await f.request({action:"resumeMusic",confirm:true},0)).status,400);
+  await f.drain();
+  assert.deepEqual(f.sent,[2,0]);
+  denied=false;
+  const resumes=await Promise.all([f.resume(),f.resume()]);
+  assert.deepEqual(resumes.map(r=>r.status).sort(),[200,400]);
+  await f.drain();
+  assert.deepEqual(f.room.teams.slice(0,4).map(team=>team.job.id),ids);
+  assert.deepEqual(f.sent,[2,0,2,0]);
+  assert.equal((await f.request()).state.musicPaused,false);
+  for(const team of [2,0,3,1,4]){
+    f.completed.add(team);
+    await f.tick();
+  }
+  assert.deepEqual(f.sent,[2,0,2,0,3,1,4]);
+  assert.equal(f.stored.length,5);
+});
+
+test("a 402 on an accepted task preserves its ID and never repeats a paid POST",async t=>{
+  const polls=[];
+  let denied=true;
+  const f=live(t,3,{poll:id=>{
+    polls.push(id);
+    if(id===0&&denied)return Response.json({code:"402"});
+  }});
+  await Promise.all([0,1,2].map(i=>f.approve(i)));
+  await f.drain();
+  await f.tick();
+  const host=(await f.request()).state;
+  assert.equal(host.musicPaused,true);
+  assert.deepEqual(host.teams.map(team=>team.queued),[true,false,true]);
+  assert.equal(f.room.teams[0].job.taskId,"0");
+  f.completed.add(1);
+  await f.tick(15);
+  assert.equal(f.room.teams[1].work,"done");
+  await f.tick(3600);
+  assert.deepEqual(f.sent,[0,1]);
+  assert.deepEqual(polls,[0,1,1]);
+  denied=false;
+  await f.resume();
+  await f.drain();
+  assert.deepEqual(polls,[0,1,1,0]);
+  assert.equal(f.room.teams[0].job.stage,"poll");
+  assert.deepEqual(f.sent,[0,1]);
+  f.completed.add(0);
+  await f.tick();
+  assert.deepEqual(f.sent,[0,1,2]);
+  assert.equal(f.stored.length,2);
+});
+
+test("a paid partner completes during a credit pause and only the rejected member is retried",async t=>{
+  const f=live(t,3,{start:(i,sent)=>i===1&&sent.length===2?Response.json({code:402}):undefined});
+  await Promise.all([0,1,2].map(i=>f.approve(i)));
+  await f.drain();
+  f.completed.add(0);
+  await f.tick();
+  assert.equal(f.room.teams[0].work,"done");
+  assert.deepEqual(f.sent,[0,1]);
+  await f.resume();
+  await f.drain();
+  assert.deepEqual(f.sent,[0,1,1]);
+  f.completed.add(1);
+  await f.tick();
+  assert.deepEqual(f.sent,[0,1,1,2]);
+});
+
+test("legacy credit errors keep the draft private and do not create a new request",()=>{
+  const room=studio(2),engine=createEngine(room,{music:true});
+  const team=room.teams[0];
+  team.error="Le compte Kie.ai n’a pas assez de crédits.";
+  team.work="error";
+  assert.equal(engine.stateFor(true).teamErrors[team.id],team.error);
+  const player=engine.stateFor(false,team).me;
+  assert.doesNotMatch(player.error,/Kie|crédits/);
+  assert.equal(player.draft.title,"Titre 0");
+  room.musicPaused=true;
+  engine.hostAction("resumeMusic",{confirm:true},"control");
+  assert.equal(team.job,undefined);
+  engine.handleTeam("generate",team,approval(0));
+  assert.equal(team.job.stage,"new");
 });
 
 test("release cancels waiting work but the in-flight partner still occupies the batch",async t=>{

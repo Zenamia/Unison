@@ -25,6 +25,7 @@ Le grand écran et la régie demandent le code d’animation. Les deux vues perm
 
 - Laisser le grand écran connecté. Les demandes restent enregistrées dans Supabase. Les consultations de la salle déclenchent le traitement en arrière-plan. Si tous les écrans sont fermés, le suivi reprend à la prochaine connexion.
 - Les demandes musicales partent dans l’ordre de validation, par lots de deux au maximum. Lorsqu’un duo est lancé, les deux tâches doivent se terminer avant le prochain départ. La durée dépend de Kie. Vérifier les crédits pour la musique et pour les éventuelles pochettes avant la séance.
+- Si Kie refuse une génération musicale faute de crédits, les nouveaux départs sont suspendus. Après recharge, utiliser **Reprendre la file** dans la régie. Les équipes conservent leur place. Les morceaux déjà acceptés sont suivis via leur identifiant sans nouvel envoi. Les demandes refusées avant cette mise à jour doivent être relancées depuis la tablette après recharge.
 - La régie indique les demandes en attente, en cours et en erreur. Si un envoi payant n’a pas été confirmé, vérifier d’abord l’historique Kie avant de déverrouiller la demande. Une nouvelle tentative peut entraîner une nouvelle facturation.
 - La première interaction avec le grand écran autorise la musique d’ambiance. Utiliser **Musique** pour la lancer ou la couper et ajuster son volume. Elle s’interrompt pendant la diffusion d’un titre.
 

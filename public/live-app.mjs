@@ -532,11 +532,18 @@ function regulation(){
   const pending=live.filter(t=>t.queued).length;
   const running=live.filter(t=>t.work==="generating"&&!t.queued).length;
   const ready=live.filter(t=>t.tracks).length;
+  const oldCreditFailure=live.some(t=>state.teamErrors?.[t.id]?.includes("pas assez de crédits"));
+  const creditNotice=state.musicPaused?
+    '<section class="production-alert" role="alert"><div><h2>Production musicale en pause</h2>'+
+    '<p>Crédits Kie insuffisants. Rechargez le compte avant de reprendre. Les demandes restent dans la file, dans le même ordre.</p></div>'+
+    button("Reprendre la file","resumeMusic")+'</section>':
+    oldCreditFailure?'<section class="production-alert" role="alert"><div><h2>Crédits Kie insuffisants</h2>'+
+    '<p>Ces demandes ont été refusées avant la mise en place de la pause. Après recharge, vérifiez l’historique Kie. Pour chaque titre absent, demandez à l’équipe de valider à nouveau ses paroles sur la tablette.</p></div></section>':"";
   const problems=live.filter(t=>t.musicHold||state.teamErrors?.[t.id]).map(t=>
     '<div class="incident"><strong>'+safe(t.name)+'</strong><p>'+safe(state.teamErrors?.[t.id])+'</p>'+
     (t.musicHold?button("Vérification effectuée","unlockMusic",{kind:"secondary",team:t.id}):"")+'</div>').join("");
   const ballots=state.round?.key==="phrase"&&state.phase==="question"?state.round.messages.map(item=>'<div class="table-line"><span>'+safe(item.value)+'</span></div>').join(""):"";
-  return '<div class="regie-grid"><section class="surface compact"><p class="eyebrow">Régie</p><h1>Le direct</h1><div class="chips">'+chip(statuses[state.phase]||state.phase)+chip(total+" tablette(s) en ligne","assigned")+chip(state.participants+" participant(s)")+'</div>'+
+  return '<div class="regie-grid">'+creditNotice+'<section class="surface compact"><p class="eyebrow">Régie</p><h1>Le direct</h1><div class="chips">'+chip(statuses[state.phase]||state.phase)+chip(total+" tablette(s) en ligne","assigned")+chip(state.participants+" participant(s)")+'</div>'+
     (state.deadline?'<div class="buttons">'+readyNode()+'</div>'+timerBar():"")+
     '<div class="stack"><p class="muted">L’animateur pilote les étapes depuis le grand écran.</p><a class="secondary" href="/ecran" target="_blank" rel="noopener">Accéder au grand écran</a></div></section>'+
     '<section class="surface"><h2>Réglages de salle</h2><form id="settings-form" class="stack"><label>Nombre maximal de participants<input name="participants" type="number" value="'+state.settings.participants+'" min="2" max="'+maxParticipants+'" required></label><label>Secondes par question<input name="seconds" type="number" value="'+state.settings.seconds+'" min="5" max="90" required></label><div class="buttons"><button class="primary" type="submit">Enregistrer</button></div></form></section>'+
@@ -570,7 +577,7 @@ function signature(){
     // Presence heartbeats increment the room revision even when nothing
     // shown in the control room has changed.
     return JSON.stringify([state.phase,state.settings,state.participants,state.round,state.ranking,
-      state.teamErrors,state.teams.map(t=>[t.id,t.name,t.avatar,t.members,t.work,t.queued,t.musicHold,t.released,t.online])]);
+      state.musicPaused,state.teamErrors,state.teams.map(t=>[t.id,t.name,t.avatar,t.members,t.work,t.queued,t.musicHold,t.released,t.online])]);
   }
   if(view==="team"){
     const {online,poster,story,...me}=state.me??{};
@@ -923,6 +930,12 @@ el.addEventListener("click",async event=>{
   if(control.dataset.action==="react")return react(control);
   if(waiting)return;
   const {action,team,value}=control.dataset;
+  if(action==="resumeMusic"&&view==="control"){
+    if(confirm("Le compte Kie a été rechargé ? La reprise enverra les demandes en attente et pourra consommer des crédits.")){
+      return act("host",{action,confirm:true});
+    }
+    return;
+  }
   if(action==="unlockMusic"){
     if(confirm("L’historique Kie confirme qu’aucune demande musicale n’a été créée ? Cette action autorise l’équipe à réessayer."))return act("host",{action,team,confirm:true});
     return;
