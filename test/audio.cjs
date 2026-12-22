@@ -10,7 +10,7 @@ const song = root + "/stage-audio/unisson-groove.mp3";
 const mime = {".html":"text/html",".css":"text/css",".mjs":"application/javascript",".webp":"image/webp",".woff2":"font/woff2",".mp3":"audio/mpeg"};
 const team = {id:"example", title:"Biscuit disco", name:"Atlas", avatar:3, tracks:1, work:"done", ready:true};
 const game = {
-  id:"fixture", rev:1, host:true, settings:{participants:80,seconds:15}, participants:3, teams:[team],
+  id:"fixture", rev:1, host:true, settings:{participants:80,seconds:30}, participants:3, teams:[team],
   ranking:[], phase:"show", target:null, performance:{lines:["Un biscuit fait son disco"]},
 };
 

@@ -43,7 +43,7 @@ function studio(song,writing=true){
   const team={
     id:crypto.randomUUID(),token:"local-tablet",name:"Les Dinos",members:4,avatar:1,
     work:"assigned",ready:true,seenAt:Date.now(),
-    choices:{language:song===arabic?"ar":"fr",style:"chaabi",singer:"security",phrase:song.chorus[0]},
+    choices:{language:song===arabic?"ar":"fr",style:"chaabi",phrase:song.chorus[0]},
   };
   room.teams.push(team);
   return {engine:createEngine(room,{writing,music:true}),team,room};
@@ -82,8 +82,9 @@ test("Live writing retries a forbidden model and queues no music before explicit
   assert.notEqual(calls[0].body.model,calls[1].body.model);
   for(const {url,body} of calls){
     assert.equal(new URL(url).hostname,"ai-gateway.vercel.sh");
+    assert.equal("interprète" in JSON.parse(body.messages[1].content),false);
     const prompt=body.messages.map(m=>m.content).join(" ");
-    for(const detail of [input.text,team.choices.phrase,team.name,"Chaâbi de fête","Le badge d’accès"]){
+    for(const detail of [input.text,team.choices.phrase,team.name,"Chaâbi de fête","Français"]){
       assert.ok(prompt.includes(detail),detail);
     }
   }
@@ -103,6 +104,7 @@ test("Live writing retries a forbidden model and queues no music before explicit
   assert.equal(current.job.type,"music");
   const request=current.job.request;
   assert.equal(request.title,approved.title);
+  assert.doesNotMatch(request.style,/personified|undefined/);
   assert.match(request.style,/Moroccan chaabi/);
   assert.match(request.style,/arena rock/);
   assert.equal(request.lyrics,[

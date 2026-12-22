@@ -17,14 +17,14 @@ const ranking=teams.map(t=>({...t,count:29,average:9.89}));
 const answers=teams.slice(1).map(({id},i)=>({id,value:i%2===0?
    'أهلاً بك يا صديقي، لننطلق في مغامرة هذا الصباح إلى المطبخ '+i:
    'Les cafés dansent sur une table au beau milieu de la salle '+i}));
-const choices=Array.from({length:6},(_,i)=>({id:'style'+i,label:'Un chat beaucoup trop fier',total:3+i}));
+const choices=Array.from({length:6},(_,i)=>({id:'style'+i,label:'Disco de mariage',total:3+i}));
 const lines=Array.from({length:16},(_,i)=>'Une petite chanson pour le grand écran '+(i+1));
 const steps={
   lobby:{},studio:{},
   question:{round:{team:teams[0].id,index:0,title:"Quel genre musical ?",key:"style",options:choices,total:27}},
   messages:{phase:"question",round:{team:teams[0].id,index:1,title:"Quel mot ou quelle phrase faut-il chanter ?",key:"phrase",messages:answers,total:29}},
   reveal:{round:{team:teams[0].id,index:1,title:"Quel mot ou quelle phrase faut-il chanter ?",key:"phrase",messages:answers,total:29,winner:answers.at(-1).value}},
-  result:{phase:"reveal",round:{team:teams[0].id,index:3,title:"Qui chante la chanson ?",key:"singer",options:choices,total:27,winner:choices[2].id}},
+  result:{phase:"reveal",round:{team:teams[0].id,index:2,title:"Dans quelle langue ?",key:"language",options:[{id:"fr",label:"Français",total:15},{id:"ar",label:"Arabe",total:12}],total:27,winner:"fr"}},
   ranking:{},show:{},
   projection:{phase:"show",target:teams[0].id,performance:{lines,cues:[{text:answers[0].value,start:0,end:58},{text:answers[1].value,start:59,end:60}]}},
   rating:{target:teams[0].id},rated:{target:teams[0].id},
@@ -79,7 +79,7 @@ async function check(page,size,label,failures) {
   });
   let rev=0;
   for(const [label,step] of Object.entries(steps)){
-    state={phase:label,host:true,id:"fixture",rev:++rev,changed:Date.now(),time:Date.now(),deadline:Date.now()+15000,settings:{participants:180,seconds:15},participants:120,teams,ranking,...step};
+    state={phase:label,host:true,id:"fixture",rev:++rev,changed:Date.now(),time:Date.now(),deadline:Date.now()+30000,settings:{participants:180,seconds:30},participants:120,teams,ranking,...step};
     if(rev===1)await page.goto("https://unisson.invalid/ecran#code=fixture");
     else await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
     await page.waitForFunction(s=>document.body.dataset.phase===s.phase&&(!s.round||document.querySelector(".question-head h1")?.textContent===s.round.title),state);

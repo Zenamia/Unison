@@ -1,7 +1,7 @@
 import {avatarPicker,avatarPortrait} from "./avatars.mjs";
 import {setupAmbience} from "./ambience.mjs";
 import {posterPanel,mountPosterPanel,savePendingPoster,showTeamPoster,hideTeamPoster} from "./poster.mjs";
-import { languages, maxTeams, maxMembers, maxParticipants, phraseIdeas, scoreHigh, scoreLow, singers, styles } from "./live-data.mjs";
+import { languages, maxTeams, maxMembers, maxParticipants, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
 
 import {startProjection,updateProjection,playProjection,pauseProjection,endProjection} from "./projection.mjs";
 
@@ -70,7 +70,7 @@ function notify(message){
   alertTimeout=setTimeout(()=>$("alert").hidden=true,5000);
 }
 function readyNode(){
-  return '<span class="timer" data-timer>15 s</span>';
+  return '<span class="timer" data-timer>'+state.settings.seconds+' s</span>';
 }
 function timerBar(){
   return '<div class="timer-track" aria-hidden="true"><div class="timer-progress"></div></div>';
@@ -93,7 +93,7 @@ function clock(){
 function display(title,description,actions="",label=""){
   return '<section class="surface wait">'+(label?'<p class="eyebrow">'+safe(label)+'</p>':"")+'<h1>'+safe(title)+'</h1><p class="lede">'+safe(description)+'</p>'+(actions?'<div class="buttons">'+actions+'</div>':"")+'</section>';
 }
-const optionArt = {disco:14,rap:0,opera:2,chaabi:11,rock:1,pop:13,fr:0,ar:0,printer:7,coffee:12,astronaut:6,cat:4,security:14,commentary:0,wizard:5,alien:8,chef:10,clock:11,robot:7,penguin:2};
+const optionArt = {disco:14,rap:0,opera:2,chaabi:11,rock:1,pop:13,fr:0,ar:0};
 const artwork = (index, classes="") => '<span class="avatar-art '+classes+'" data-art="'+(index??0)+'" aria-hidden="true"></span>';
 const robot = (pose="idle", classes="") =>
   '<span class="robot-character '+classes+'" aria-hidden="true"><span class="robot-sprite" data-pose="'+pose+'"></span></span>';
@@ -129,7 +129,7 @@ function listTeam(team,extra=""){
 function choicesFor(team){
   const ids=team?.choices;
   if(!ids)return "";
-  return '<div class="chips">'+chip(styles.find(s=>s.id===ids.style)?.label||ids.style,"assigned")+chip(languages.find(s=>s.id===ids.language)?.label||ids.language,"assigned")+chip(singers.find(s=>s.id===ids.singer)?.label||ids.singer,"assigned")+chip(ids.phrase,"assigned")+'</div>';
+  return '<div class="chips">'+chip(styles.find(s=>s.id===ids.style)?.label||ids.style,"assigned")+chip(languages.find(s=>s.id===ids.language)?.label||ids.language,"assigned")+chip(ids.phrase,"assigned")+'</div>';
 }
 function hostGate(){
   const regie=view==="control";
@@ -170,7 +170,7 @@ function drawBoard(team){
   // completed round can change both the roster layout and the dial style.
   const count=pool.length;
   if(teamActive().length<2)return display("Une équipe manque à l’appel","Réintégrez une équipe depuis les commandes animateur pour reprendre la partie.");
-  if(!count)return display("Tout le monde est passé","Chaque équipe a ses quatre contraintes.",button("Passer au studio","auto"));
+  if(!count)return display("Tout le monde est passé","Toutes les équipes ont leur style, leur phrase et leur langue.",button("Passer au studio","auto"));
   const portraits=count<=12;
   const columns=count<=4?1:count<=18?2:3;
   const roster=pool.map((item,i)=>'<li class="wheel-entry"><strong>'+wheelNumber(i)+'</strong>'+avatarPortrait(item.avatar)+'<bdi class="'+(item.name.length>15?'long-name':'')+'" title="'+safe(item.name)+'">'+safe(item.name)+'</bdi></li>').join("");
@@ -252,13 +252,13 @@ function initializeWheel(){
 function stageQuestion(){
   const round=state.round;
   const target=findTeam(round.team);
-  const label="Question "+(round.index+1)+" sur 4 · "+target.name;
+  const label="Question "+(round.index+1)+" sur "+questions.length+" · "+target.name;
   const revealing=state.phase==="reveal";
   return '<section class="surface on-air-question"><p class="eyebrow">'+safe(label)+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+(!revealing?readyNode():robot("cheer","robot-result"))+'</div>'+
     (!revealing?timerBar():"")+
     (!revealing&&round.key==="phrase"?'<p class="phrase-guide">Sur vos tablettes, choisissez ou écrivez une phrase. Une réponse sera tirée au sort.</p>':"")+
     '<div id="visual-votes" class="'+(round.options?"chart":"bubbles")+'"></div><div id="winning-choice" hidden></div>'+
-    '<div class="buttons">'+(revealing?button(round.index===3?"Valider et continuer":"Question suivante","next",{disabled:!round.options}):'<p class="muted" id="vote-progress"></p>')+'</div></section>';
+    '<div class="buttons">'+(revealing?button(round.index===questions.length-1?"Valider et continuer":"Question suivante","next",{disabled:!round.options}):'<p class="muted" id="vote-progress"></p>')+'</div></section>';
 }
 function syncPhrases(chart,messages){
   // One bubble per phrase. Duplicate submissions still count in the server draw.
@@ -399,7 +399,7 @@ function voteQuestion(me){
   const target=findTeam(round.team);
   if(state.phase==="reveal"){
     const choice=round.options?.find(option=>option.id===round.winner)?.label??round.winner;
-    return '<section class="surface wait compact"><p class="eyebrow">'+safe("Question "+(round.index+1)+" sur 4")+'</p><h1>'+safe(target.name)+'</h1><p class="reveal">'+safe(choice)+'</p><p class="lede">Le grand écran lance la suite.</p></section>';
+    return '<section class="surface wait compact"><p class="eyebrow">'+safe("Question "+(round.index+1)+" sur "+questions.length)+'</p><h1>'+safe(target.name)+'</h1><p class="reveal">'+safe(choice)+'</p><p class="lede">Le grand écran lance la suite.</p></section>';
   }
   if (target.id===me.id) return '<section class="surface wait compact"><p class="eyebrow">Vous êtes à l’affiche</p><div class="question-head"><h1>Le public décide.</h1>'+readyNode()+'</div>'+timerBar()+'<p class="lede">'+safe(round.title)+'</p></section>';
   const votes = round.mine
@@ -407,15 +407,14 @@ function voteQuestion(me){
     : round.options
     ? '<div class="option-grid">'+round.options.map(option=>'<button type="button" class="choice" data-action="answer" data-value="'+option.id+'">'+artwork(optionArt[option.id])+safe(option.label)+'</button>').join("")+'</div>'
     : phraseForm(me,round);
-  return '<section class="surface wait compact on-air-question"><p class="eyebrow">'+safe("Pour "+target.name+" · "+(round.index+1)+"/4")+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+readyNode()+'</div>'+timerBar()+
+  return '<section class="surface wait compact on-air-question"><p class="eyebrow">'+safe("Pour "+target.name+" · "+(round.index+1)+"/"+questions.length)+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+readyNode()+'</div>'+timerBar()+
     votes+'</section>';
 }
 // Keep the team's original brief and the validated lyrics separate. Switching
 // editors never unmounts a field and the screen title has no click target.
 function studioBill(me){
-  const {style,language,singer,phrase}=me.choices;
-  const values=[styles.find(s=>s.id===style)?.label||style,languages.find(s=>s.id===language)?.label||language,
-    singers.find(s=>s.id===singer)?.label||singer];
+  const {style,language,phrase}=me.choices;
+  const values=[styles.find(s=>s.id===style)?.label||style,languages.find(s=>s.id===language)?.label||language];
   return '<header class="studio-bill"><div class="studio-record">'+robot("idle","dj-desk")+'</div>'+
     '<div class="studio-act"><p class="eyebrow">En studio avec</p><h1 dir="auto">'+safe(me.name)+'</h1></div>'+
     '<div class="studio-rules"><div class="studio-credits">'+values.map(v=>'<span>'+safe(v)+'</span>').join("")+'</div>'+

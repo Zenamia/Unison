@@ -14,9 +14,9 @@ const draft={
   chorus:[phrase,"La porte en redemande","Un bip pour les gourmands"],
 };
 const me={id:"one",name:"Studio Atlas",work:"error",members:4,avatar:3,brief:{text:brief,mode:"keywords",fusion:"rock"},
- choices:{style:"chaabi",singer:"security",phrase,language:"fr"},
+ choices:{style:"chaabi",phrase,language:"fr"},
  error:"Le service de rédaction est indisponible. Réessaie ou saisis tes paroles complètes."};
-const state={host:false,me,teams:[{id:"one",name:me.name}],phase:"studio",id:"fixture",rev:3,changed:Date.now(),settings:{participants:30,seconds:15}};
+const state={host:false,me,teams:[{id:"one",name:me.name}],phase:"studio",id:"fixture",rev:3,changed:Date.now(),settings:{participants:30,seconds:30}};
 (async()=>{
   const br=await chromium.launch({executablePath:process.env.CHROMIUM||(existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined)});
   try{

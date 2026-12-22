@@ -16,25 +16,10 @@ export const languages = [
   { id:"fr", label:"Français", icon:"🎙️", sound:"clear French pronunciation" },
   { id:"ar", label:"Arabe", icon:"🎙️", sound:"clear Arabic pronunciation with Arabic-language lead vocals" },
 ];
-export const singers = [
-  { id:"printer", label:"L’imprimante en grève", icon:"🖨️", sound:"theatrical comic delivery, personified office printer" },
-  { id:"coffee", label:"La machine à café", icon:"☕", sound:"warm animated lead, personified coffee machine" },
-  { id:"astronaut", label:"Une astronaute perdue", icon:"🧑‍🚀", sound:"dreamy expressive female lead, lost astronaut character" },
-  { id:"cat", label:"Un chat beaucoup trop fier", icon:"😼", sound:"smug playful melodic singer, proud cat character" },
-  { id:"security", label:"Le badge d’accès", icon:"🪪", sound:"deadpan rhythmic voice, personified door badge" },
-  { id:"commentary", label:"Un commentateur sportif", icon:"📣", sound:"high-energy sports announcer delivery, sung clear chorus" },
-  { id:"wizard", label:"Un magicien en retard", icon:"🪄", sound:"confident theatrical lead and playful delivery" },
-  { id:"alien", label:"Un extraterrestre en stage", icon:"👽", sound:"quirky curious expressive singer, unusual but clear voice" },
-  { id:"chef", label:"Une cheffe de cuisine", icon:"👩‍🍳", sound:"exuberant clear female lead, chef character" },
-  { id:"clock", label:"Le réveil du lundi", icon:"⏰", sound:"animated staccato delivery, personified alarm clock" },
-  { id:"robot", label:"Un robot ému", icon:"🤖", sound:"tender expressive voice with light robotic phrasing" },
-  { id:"penguin", label:"Un pingouin superstar", icon:"🐧", sound:"glamorous exuberant pop lead and catchy backing vocals" },
-];
 export const questions = [
   { id:"style", title:"Quel genre musical ?", options:styles },
   { id:"phrase", title:"Quel mot ou quelle phrase faut-il chanter ?" },
   { id:"language", title:"Dans quelle langue ?", options:languages },
-  { id:"singer", title:"Qui chante la chanson ?", options:singers },
 ];
 export const safePhrases = {
   fr:[

@@ -14,6 +14,7 @@ if(!sizes.length)sizes.push("1280x720");
 const mime={".html":"text/html",".css":"text/css",".mjs":"application/javascript",".webp":"image/webp",".woff2":"font/woff2",".mp3":"audio/mpeg",".png":"image/png"};
 
 async function verify(browser,size,animate){
+  const {questions}=await import("../public/live-data.mjs");
   const {createEngine,newRoom}=await import("../lib/room.mjs");
   const e=createEngine(newRoom());
   e.hostAction("open",{});
@@ -86,9 +87,9 @@ async function verify(browser,size,animate){
     assert(metrics.sameAvatar&&metrics.error<1&&!metrics.overlaps&&metrics.gap>1,where);
     assert(!metrics.outside&&!metrics.misses.length&&metrics.disco>=0,where);
     if([1,2,4,5,8,12,13,18,19,24,30].includes(n))await page.screenshot({path:out+"/"+size+"-"+n+".jpg",type:"jpeg",quality:93});
-    // Advance the real four rounds without waiting for each server countdown.
+    // Advance the whole round without waiting for each server countdown.
     e.hostAction("next",{});
-    for(let q=0;q<4;q++){e.hostAction("closeQuestion",{});e.hostAction("next",{});}
+    for(let q=0;q<questions.length;q++){e.hostAction("closeQuestion",{});e.hostAction("next",{});}
     assert.equal(e.room.phase,n===1?"studio":"between");
     await refresh();
     if(n>1)await page.waitForFunction(count=>document.querySelector("#roulette[data-draw=false]")&&document.querySelectorAll(".wheel-face").length===count,n-1);
