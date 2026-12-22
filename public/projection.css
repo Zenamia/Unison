@@ -18,7 +18,7 @@ body[data-view="screen"] .player.is-projected {
   overflow-x: hidden;
   overflow-y: auto;
   color: var(--text);
-  background: #130821 url("/art/palace.webp") center / cover no-repeat;
+  background: #130821 url("/art/night-stage.webp") center / cover no-repeat;
 }
 @keyframes broadcast-enter { from { opacity: 0; } to { opacity: 1; } }
 .is-projected :is(.projection-video,.projection-shade) {

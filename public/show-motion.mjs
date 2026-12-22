@@ -9,8 +9,22 @@ export function enterScene(node,phase){
       {duration,delay,fill:"backwards",easing:"cubic-bezier(.19,.78,.2,1)"});
   };
   if(phase==="arrive")return slide(node,"translateY(16px)");
-  if(phase==="rating")return slide(node,"translateY(32px)",0,450);
-  if(phase==="question")return slide(node,"translateX(28px)",0,275);
+  if(phase==="rating"){
+    slide(node,"translateY(28px)",0,370);
+    node.querySelectorAll(".score-button").forEach((pad,index)=>slide(pad,"translateY(10px)",135+index*21,215));
+    return;
+  }
+  if(node.classList.contains("writing")){
+    slide(node.querySelector(".studio-act"),"translateY(12px)",110,380);
+    slide(node.querySelector(".studio-rules"),"translateY(10px)",165,360);
+    slide(node.querySelector(".song-ticket"),"translateX(22px)",75,385);
+    return;
+  }
+  if(phase==="question"){
+    slide(node,"translateX(21px)",0,265);
+    node.querySelectorAll(".choice,.phrase-ideas button,.chart-row").forEach((c,i)=>slide(c,"translateY(12px)",95+i*25,245));
+    return;
+  }
   if(phase==="reveal")return; // The outcome itself supplies the reveal.
   if(phase==="spotlight")return slide(node.firstElementChild,"translateX(-28px)");
   if(node.matches(".opening,.gate")){

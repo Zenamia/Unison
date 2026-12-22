@@ -14,9 +14,9 @@ Le grand écran et la régie demandent le code d’animation. Les deux vues perm
 
 - La roue affiche les portraits jusqu’à 12 équipes, puis des numéros associés à un répertoire de noms. Chaque tirage prend en compte les équipes actives qui attendent encore leur passage.
 - Les équipes du public choisissent le style, la phrase imposée, la langue et l’interprète. La deuxième question propose quatre idées aléatoires par tablette. L’équipe peut retoucher la phrase ou saisir la sienne. Chaque envoi compte pour le tirage, y compris quand plusieurs équipes soumettent la même phrase.
-- La tablette prépare les paroles via Vercel AI Gateway. Après validation du texte, le serveur envoie le morceau à Suno via Kie. Les prises doivent durer au moins 60 secondes. La diffusion est limitée à 60 secondes avec un fondu de fin. Les paroles minutées permettent de contrôler la concordance et de suivre la chanson quand elles sont disponibles.
+- La tablette prépare les paroles via Vercel AI Gateway. En cas de refus du modèle principal ou de réponse inexploitable, un second modèle prend le relais. Le texte initial reste disponible pour son équipe en cas d’échec. Après validation du texte, le serveur envoie le morceau à Suno via Kie. Les prises doivent durer au moins 60 secondes. La diffusion est limitée à 60 secondes avec un fondu de fin. Les paroles minutées permettent de contrôler la concordance et de suivre la chanson quand elles sont disponibles.
 - La photo d’équipe est facultative à l’inscription. La création d’affiche et l’export PNG se font dans le navigateur. Le grand écran reçoit l’affiche si l’équipe autorise la projection.
-- Les commandes d’ambiance du grand écran agissent localement. La musique d’ambiance s’interrompt pour l’écoute.
+- Les commandes d’ambiance du grand écran agissent localement. Une première interaction permet au navigateur de démarrer la boucle si le son est activé. Le bouton Musique permet de la lancer explicitement. La musique d’ambiance s’interrompt pour l’écoute.
 
 ## Installation et tests
 
@@ -26,10 +26,10 @@ Utiliser Node.js 24 et npm depuis la racine du dépôt.
 npm ci
 npm test
 npx playwright install chromium
-npm run test:roulette
+npm run test:browser
 ```
 
-Les tests fonctionnent avec une salle en mémoire et sans identifiants. La suite navigateur teste les tirages et la position du pointeur aux formats 1280 × 720, 1920 × 1080 et 1024 × 768. Définir `CHROMIUM` pour choisir un autre exécutable et `UNISSON_SHOTS` pour changer le répertoire des captures. Pour lancer l’application complète en développement, utiliser `vercel dev` avec un stockage de test séparé de la salle de production. Une vraie génération peut consommer des crédits.
+Les tests fonctionnent avec une salle en mémoire et sans identifiants. La suite navigateur vérifie la reprise d’un brouillon, la musique et le cadrage de la scène sur six formats, ainsi que les tirages et la position du pointeur aux formats 1280 × 720, 1920 × 1080 et 1024 × 768. Définir `CHROMIUM` pour choisir un autre exécutable et `UNISSON_SHOTS` pour changer le répertoire des captures. Pour lancer l’application complète en développement, utiliser `vercel dev` avec un stockage de test séparé de la salle de production. Une vraie génération peut consommer des crédits.
 
 ## Serveur et stockage
 
@@ -49,7 +49,7 @@ Pour un nouveau stockage, appliquer `supabase/migrations/unisson_live_storage.sq
 
 ## Ressources
 
-Le dépôt inclut les illustrations, la boucle musicale originale et les polices Fredoka, Nunito et Alexandria accompagnées de leurs licences. Le QR fourni pointe vers le domaine de production. Le remplacer pour une autre adresse.
+Le dépôt inclut les illustrations, la boucle musicale originale et les polices Bricolage Grotesque, Manrope et Alexandria accompagnées de leurs licences. Le QR fourni pointe vers le domaine de production. Le remplacer pour une autre adresse.
 
 Les pistes et clips Envato sont livrés séparément dans le déploiement autorisé du jeu. Pour une autre installation, utiliser des médias disposant des droits nécessaires aux emplacements suivants.
 

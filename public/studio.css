@@ -1,0 +1,173 @@
+/* The live act sits on stage. Only the working copy lives on the ticket. */
+body[data-view=team] #content:has(.writing){
+  width:min(89vw,1190px);
+  padding-block:clamp(40px,7svh,94px) clamp(32px,8svh,100px);
+}
+body[data-view=team] #content .writing{
+  display:grid;grid-template-columns:minmax(0, .82fr) minmax(0, 1.14fr);
+  gap:clamp(20px,3.5vw,65px);
+  background:none;border:none;box-shadow:none;
+  padding:0;align-items:center;max-width:none;
+}
+.studio-bill{position:relative;text-align:center;min-width:0}
+.studio-record{position:relative;isolation:isolate;width:min(82%,34svh,325px);margin:0 auto clamp(15px,2.5svh,26px)}
+.studio-record .robot-character{filter:drop-shadow(0 16px 26px #0c031f80)}
+.studio-record:before{inset:-19% -28%;background:radial-gradient(closest-side,#ff64ae6b,transparent)}
+body .studio-act .eyebrow{font-size:clamp(.73rem,1.17vw,.94rem);margin-bottom:.46em;color:var(--honey)}
+body[data-view=team] .studio-act h1{
+  font-size:clamp(2.45rem,min(4.5vw,6.7svh),4.35rem);
+  letter-spacing:-.032em;line-height:1;overflow-wrap:anywhere;
+}
+.studio-act h1:dir(rtl){letter-spacing:normal;line-height:1.35}
+.studio-rules{max-width:450px;margin-inline:auto}
+.studio-credits{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:17px auto}
+.studio-credits span{
+  color:#e7deff;background:#312049e6;box-shadow:inset 0 0 0 1px #e3cfff35;
+  padding:.51em .84em;font-size:clamp(.79rem,1.15vw,1rem);font-weight:720;border-radius:100px;
+}
+.studio-credits span:first-child{background:#44213d;color:#ffc3dc}
+.studio-credits span:nth-child(2){background:#162d42;color:#9dffea}
+.studio-quote{margin:1.1em auto 0;text-wrap:balance}
+.studio-quote span{font-size:.75rem;color:#dacea9;letter-spacing:.115em;display:block;font-weight:780;text-transform:uppercase;margin-bottom:.42em}
+.studio-quote q{font:740 clamp(1.25rem,2.04vw,2rem)/1.12 var(--display);color:var(--honey);quotes:"« " " »";overflow-wrap:anywhere}
+.studio-quote q:dir(rtl){line-height:1.5}
+.song-ticket{
+  --paper:#fffaf0;
+  --tint:#f1e9dc;
+  --text:#211733;
+  --accent:#6d35c8;
+  --gutter:clamp(23px,3vw,46px);
+  position:relative;min-width:0;color:var(--text);color-scheme:light;
+  padding:clamp(25px,3.2svh,43px) var(--gutter) clamp(26px,3.8svh,46px);
+  text-align:start;border-radius:27px;background:var(--paper);
+  box-shadow:0 1px 0 white inset,0 5px #dac6d8,0 9px #6a3881,0 20px 52px -16px #100021bf;
+}
+body .song-ticket .stack{margin:0;gap:clamp(13px,1.95svh,25px);grid-template-columns:minmax(0,1fr)}
+body .song-ticket form[hidden]{display:none}
+body .song-ticket .stack label{font:740 clamp(.9rem,1.22vw,1.03rem)/1.3 var(--font)}
+.ticket-title .eyebrow{font-size:.77rem;color:var(--accent);margin:0 0 .5em;letter-spacing:.15em}
+.ticket-title h2{line-height:1.08;font-size:clamp(2rem,3.37vw,3.18rem);outline:none}
+body .song-ticket #generate-form h2{font:800 clamp(1.9rem,3vw,2.8rem)/1.1 var(--display)}
+body .song-ticket :is(#write-form,#generate-form)>*{grid-column:1/-1;grid-row:auto}
+body .song-ticket #write-form label.studio-extra{display:block}
+.studio-extra small{font-size:.9em;color:#716877;font-weight:530}
+.studio-extra select{margin-top:7px}
+.studio-mode{position:relative;display:flex;gap:.2em;padding:5px;border:none;background:var(--tint);border-radius:16px;min-inline-size:0}
+.studio-mode legend,.studio-mode input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
+.studio-mode label{cursor:pointer;text-align:center;flex:1;user-select:none}
+.studio-mode span{text-align:center;border-radius:12px;padding:.77em .25em;color:#62566d;transition:background .18s,color .18s,box-shadow .18s}
+.studio-mode input:checked+span{background:var(--text);color:white;box-shadow:0 2px 5px #29153836}
+.studio-mode input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.studio-copy .song-prompt,#write-form:has([value=lyrics]:checked) .idea-prompt{display:none}
+#write-form:has([value=lyrics]:checked) .song-prompt{display:block}
+body .song-ticket .stack :is(input[type=text],input[name=title],select,textarea){
+  color:var(--text);border:1.5px solid #d6cddd;background:#fffefa;box-shadow:0 1px #fff,inset 0 2px 4px #21173308;
+  font:580 1rem/1.42 var(--font);border-radius:13px;padding:.79em .9em;
+}
+body .song-ticket .stack :is(input,select,textarea):focus{border-color:var(--accent);outline:3px solid #874bff21;outline-offset:0}
+body .song-ticket .stack textarea::placeholder{color:#8c8196;font-weight:470}
+body .song-ticket .stack textarea:dir(rtl){font-family:Alexandria,sans-serif;font-weight:460;line-height:1.6}
+body .song-ticket #write-form textarea{height:clamp(118px,16.5svh,189px);resize:vertical}
+body .song-ticket #write-form:has([value=lyrics]:checked) textarea{height:clamp(150px,22svh,240px)}
+.ticket-foot{position:relative;border-top:2px dashed #dfd4cd;margin-top:4px;padding-top:clamp(17px,2.6svh,30px);display:grid;gap:12px;text-align:center}
+.ticket-foot::before,.ticket-foot::after{
+  content:"";position:absolute;top:-12px;width:11px;height:22px;
+  background:#28173e;box-shadow:inset -1px 0 3px #09011a44;
+}
+.ticket-foot:before{left:calc(-1 * var(--gutter));border-radius:0 1em 1em 0}
+.ticket-foot:after{right:calc(-1 * var(--gutter));border-radius:1em 0 0 1em}
+body .ticket-foot .primary{font-size:clamp(1.04rem,1.65vw,1.33rem);gap:.9em;padding-inline:1em;min-height:53px;border-color:#ebbc34}
+.ticket-foot .primary:after{content:"→";font:760 1.2em/1 var(--font);transition:transform .24s}
+.ticket-foot .primary:hover:after{transform:translateX(4px)}
+.studio-return{justify-self:center;font-size:.94rem;line-height:1.4;padding:6px 12px 0;color:var(--accent);background:none;font-weight:760}
+.studio-return:hover{text-decoration:underline}
+.studio-notice{
+  font:660 .93rem/1.42 var(--font);color:#812b30;background:#ffe2d9;
+  padding:12px 16px;border-left:4px solid #c7504e;margin:0 0 17px;border-radius:8px;
+}
+.writing>.band-poster{grid-column:1/-1;margin-top:0}
+body[data-view=team] .studio-busy>.robot-character{width:min(57%,32svh);margin:0 auto 24px}
+.studio-busy .lede{font-size:1.02em}
+.tape{height:38px;display:flex;align-items:center;justify-content:center;gap:5px;margin:22px auto 0}
+.tape i{height:100%;width:7px;border-radius:6px;background:var(--mint);animation:take .8s ease-in-out infinite alternate}
+.tape i:nth-child(3n){animation-delay:-.51s;background:var(--honey)}
+.tape i:nth-child(2n){animation-delay:-.3s;background:var(--pink)}
+.tape i:nth-child(5n){animation-delay:-.76s}
+@keyframes take{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+@media(min-width:950px){
+  body[data-view=team] #content:has(#generate-form:not([hidden])){width:min(92vw,1320px)}
+  body[data-view=team] #content .writing:has(#generate-form:not([hidden])){grid-template-columns:minmax(0, .65fr) minmax(0,1.28fr)}
+  body .song-ticket #generate-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  body .song-ticket #generate-form label:has([name=verse]){grid-area:3/1}
+  body .song-ticket #generate-form label:has([name=verse2]){grid-area:3/2}
+  body .song-ticket #generate-form label:has([name=chorus]){grid-row:4}
+  body .song-ticket #generate-form textarea{min-height:118px;font-size:.95rem}
+}
+@media(min-width:700px) and (max-width:945px){
+  body[data-view=team] #content:has(.writing){width:94vw}
+  body[data-view=team] #content .writing{grid-template-columns:minmax(0,.69fr) minmax(0,1.25fr)}
+  .studio-record{width:94%}
+  .studio-credits{gap:5px}
+  .studio-quote q{font-size:1.2rem}
+}
+@media(max-width:699px){
+  body[data-view=team] #content:has(.writing){width:91vw;padding:clamp(34px,6svh,70px) 0 28px}
+  body[data-view=team] #content .writing{grid-template-columns:minmax(0,1fr);gap:19px}
+  .studio-bill{display:grid;grid-template-columns:30% minmax(0,1fr);gap:0 12px;text-align:left;align-items:end}
+  .studio-record{margin:0;grid-row:1/3;width:100%;align-self:center}
+  .studio-act .eyebrow{display:none}
+  body[data-view=team] .studio-act h1{font-size:clamp(1.65rem,7vw,2.1rem)}
+  .studio-rules{margin:0;align-self:start;grid-column:2}
+  .studio-credits{gap:4px 7px;margin:.36rem 0;justify-content:start}
+  .studio-credits span,.studio-credits span:first-child,.studio-credits span:nth-child(2){box-shadow:none;padding:0;background:none;color:#f2e6ff;font-size:.79rem}
+  .studio-credits span:not(:last-child):after{content:" ·";color:var(--pink)}
+  .studio-quote{margin:3px 0 0}
+  .studio-quote span{display:block;font-size:.61rem;margin:0 0 1px}
+  .studio-quote q{font-size:1.04rem}
+  .song-ticket{--gutter:19px;padding-block:21px 26px;border-radius:21px}
+  .ticket-title h2{font-size:clamp(1.46rem,6.95vw,2rem)}
+  .ticket-title .eyebrow{display:none}
+  body .ticket-foot .primary{min-height:49px;font-size:1.05rem}
+  body .song-ticket .stack{gap:13px}
+  body .song-ticket #write-form textarea{height:111px}
+  body .song-ticket .stack label{font-size:.9rem}
+  .ticket-foot{padding-top:16px}
+}
+/* One cassette travels between writing and review. */
+.song-ticket::before{
+  content:"";pointer-events:none;position:absolute;
+  width:clamp(80px,9vw,132px);aspect-ratio:1.6;
+  top:-2%;right:1.6%;transform:rotate(12deg);transform-origin:50% 80%;
+  background:url("/art/mixtape.webp") center / contain no-repeat;
+  filter:drop-shadow(0 6px 5px #3e185a2b);transition:transform .42s cubic-bezier(.15,.81,.22,1.4)
+}
+.song-ticket:has(#generate-form:not([hidden]))::before{transform:rotate(-9deg) translateX(-4px)}
+body .song-ticket .studio-mode label{display:block}
+body .studio-mode span{display:block}
+.ticket-title{padding-right:5%}
+.song-ticket:has(.studio-notice)::before{display:none}
+body .ticket-foot .primary{background:linear-gradient(180deg,#ffec88,#ffe363 33%,#ffda53);box-shadow:inset 0 2px #fff7bf,0 4px #d8941e,0 7px 12px #74350022}
+body .ticket-foot .primary:active{box-shadow:inset 0 2px #9c530715,0 1px #ce922b}
+body .song-ticket .ticket-foot .primary:focus-visible{outline-color:#723bcc}
+@media(min-width:950px) and (max-height:840px){
+  body[data-view=team] #content:has(.writing){padding-block:38px 28px}
+  body .writing:has(#generate-form:not([hidden])) .song-ticket{padding-block:20px 18px}
+  body .song-ticket #generate-form{gap:10px 15px}
+  body .song-ticket #generate-form textarea{font-size:.93rem;padding:.5rem .64rem;line-height:1.35;min-height:93px}
+  body .song-ticket #generate-form [name=title]{padding:.55rem .72rem}
+  #generate-form .ticket-foot{gap:5px;padding-top:14px}
+  #generate-form .ticket-foot .primary{min-height:46px}
+  body[data-view=team] #content:has(.signup){padding-block:5svh}
+  body[data-view=team] .signup #join-form{margin-top:15px}
+  body[data-view=team] .signup .scene-dj{width:clamp(134px,15vw,177px)}
+}
+@media(max-width:699px){
+  .song-ticket:before{width:clamp(55px,17vw,76px);top:-12px;right:1.8%}
+  .ticket-title{padding-right:14%}
+  .song-ticket:has(#generate-form:not([hidden])):before{top:-20px}
+  .studio-credits{row-gap:2px}
+  body[data-view=team] #content:has(.writing){padding-block:clamp(30px,4.8svh,56px) 30px}
+  .studio-bill{align-items:center}
+  .studio-quote q{font-size:1rem}
+}
+@media(max-width:355px){.song-ticket:before{width:49px;top:-20px}.ticket-title{padding:0}}

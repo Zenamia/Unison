@@ -1,177 +1,159 @@
-/* Unisson • the amplifier and pad surfaces use the same raster artwork as
-   the prototype. Preserve the fasteners and the rims at every aspect ratio. */
-:root {
-  --cabinet: url("/art/console-cabinet.webp");
-  --violet-key: url("/art/console-violet.webp");
-  --mint-key: url("/art/console-mint.webp");
-  --gold-key: url("/art/console-gold.webp");
-  --midnight-key: url("/art/console-midnight.webp");
-  --grille: url("/art/console-mesh.webp");
+/* La Fabrique à tubes. Camera, light and colour. */
+:root{
+  --ink:#17132e;
+  --milk:#fffaf5;
+  --lav:#d8d2ed;
+  --mint:#7cf4cf;
+  --honey:#ffe364;
+  --pink:#ff90bc;
+  --card:radial-gradient(80% 90% at 4% 3%,#64277554,transparent 100%),
+    radial-gradient(65% 115% at right bottom,#493eab38,transparent 100%),#191431f7;
+  --frame:inset 0 1px 0 #ffffff21,0 12px 25px #07031733,0 25px 70px -18px #03001194;
+  --soft-line:#e4ccff38;
 }
-body :is(.surface,.rate-panel,.player:not(.is-projected),.stage-dock:not(.studio-dock),.reset-dialog,.projection-lyrics,.lyric-sheet) {
-  --rim: clamp(27px,3.15vw,50px);
-  --bleed: calc(var(--rim) * -.31);
-  border-color:transparent;
-  border-radius:calc(var(--rim)*.57);
-  background:#110622;
-  box-shadow:0 10px 28px #06001ba6;
-  isolation:isolate;
+body{background:#130825;font-weight:580}
+body #scenery{background:#140926 url('/art/night-stage.webp') center/cover no-repeat}
+body #scenery::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#0d051f70,transparent 15% 87%,#0706184f);
 }
-:is(.projection-lyrics,.lyric-sheet) {position:relative}
-body :is(.surface,.rate-panel,.player:not(.is-projected),.stage-dock:not(.studio-dock),.reset-dialog,.projection-lyrics)::before {
-  content:"";
-  position:absolute;
-  z-index:-1;
-  pointer-events:none;
-  inset:var(--bleed);
-  border-image:var(--cabinet) 96 fill / var(--rim) stretch;
-  clip-path:inset(0 round calc(var(--rim) * .63));
+#mirror{z-index:1}
+body #scenery::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(closest-side at 22% 42%,#ff46832e,transparent),radial-gradient(closest-side at 78% 34%,#636bff33,transparent);
+  animation:house-lights 10s ease-in-out infinite alternate;
 }
-body :is(.player:not(.is-projected),.reset-dialog) {--bleed:0px;--rim:27px}
-body .stage-dock:not(.studio-dock) {--rim:clamp(22px,2.1vw,33px);--bleed:calc(var(--rim) * -.45)}
-body .regie-grid .surface {--rim:28px;--bleed:-6px}
-body .rate-panel {--rim:clamp(23px,3vw,33px);--bleed:-6px}
-body .access {--rim:clamp(28px,3vw,39px);--bleed:-4px}
-body .projection-lyrics {--rim:clamp(23px,2.5vw,39px)}
-@media(max-width:700px) {
-  body :is(.surface,.rate-panel,.stage-dock:not(.studio-dock),.projection-lyrics,.lyric-sheet) {
-    --rim:21px;
-    --bleed:-6px;
+@keyframes house-lights{0%{opacity:.34}50%{opacity:1}100%{opacity:.45}}
+@media(max-aspect-ratio: 3/2){
+  /* Preserve both speaker stacks on narrow screens by letting the stage
+     recede into velvet in the middle. Each wing keeps its original aspect. */
+  body #scenery {background:#19092f}
+  body #scenery::before,body #scenery::after{
+    background:url('/art/night-stage.webp') left center / auto 100% no-repeat;
+    inset:0 36% 0 0;mask-image:linear-gradient(90deg,black 24%,transparent 95%);animation:none;opacity:.88;
   }
+  body #scenery::after{inset:0 0 0 36%;background-position:right center;mask-image:linear-gradient(270deg,black 24%,transparent 95%)}
 }
-body :is(.primary,.secondary,.square,.score-button,.score-button[aria-pressed=true],.choice,.reset-trigger,.reset-actions button,.reveal,.timer,.bubble,.band-poster summary) {
-  --face:var(--violet-key);
-  position:relative;
-  isolation:isolate;
-  background:transparent;
-  border-color:transparent;
-  border-radius:999px;
-  box-shadow:0 4px 8px #0600178c;
-  text-shadow:0 2px 2px #1c05337a;
+@media(max-aspect-ratio: 3/4){
+  body #scenery::before,body #scenery::after{opacity:.58;mask-image:linear-gradient(90deg,black,transparent 80%)}
+  body #scenery::after{mask-image:linear-gradient(270deg,black,transparent 80%)}
 }
-/* Use three pieces of the same studio rendering for each key. The
-   end caps keep their bevels when words wrap or the script changes. */
-body :is(.primary,.secondary,.square,.score-button,.choice,.reset-trigger,.reset-actions button,.reveal,.timer,.bubble)::before,
-body .band-poster summary::after {
-  position:absolute;
-  content:"";
-  inset:-1px;
-  z-index:-1;
-  pointer-events:none;
-  border-image:var(--face) 0 155 fill / 0 min(1.8em,46%) stretch;
-  clip-path:inset(0 round 999px);
+body[data-view=control] #scenery{background:#151229}
+body[data-view=control] #scenery::before,body[data-view=control] #scenery::after{display:none}
+body h1,body h2,.pitch h1{
+  font-weight:800;letter-spacing:-.028em;text-shadow:none;
+  font-variation-settings:"opsz" 38;
 }
-body :is(.square,.reset-trigger,.band-poster summary,.screen-controls .secondary) {--face:var(--midnight-key)}
-body :is(.choice,.phrase-ideas button,.band-poster summary) {padding-inline:max(1.35em,20px)}
-body :is(.choice,.phrase-ideas button,.band-poster summary,.bubble,.reveal){border-radius:1.65em}
-body :is(.choice,.phrase-ideas button,.bubble,.reveal)::before,body .band-poster summary::after {
-  border-image-slice:100 155 100 fill;
-  border-image-width:min(1.16em,43%) min(1.8em,46%);
-  clip-path:inset(0 round 1.65em);
+body .pitch h1{line-height:.94;letter-spacing:-.035em;font-size:clamp(3.1rem,min(7.6vw,11.3svh),9.6rem)}
+.pitch em{color:var(--honey);font-style:normal}
+body .pitch .eyebrow{display:none}
+body .eyebrow,body .on-air{font-weight:800;letter-spacing:.12em;color:var(--honey)}
+body .lede{font-weight:530}
+.topbar .brand {width:clamp(141px,14.4vw,231px)}
+.topbar .unisson-logo {filter:drop-shadow(0 3px 8px #15092aaa)}
+body .topbar :is(.network,.team-identity,.reset-trigger,.square),body .screen-controls{
+  border-radius:14px;border:1px solid #ffffff29;
+  box-shadow:0 3px 10px #08031e38;background:#19142eeb;
+  font-family:var(--font);font-weight:720;
 }
-body .version-card button:disabled::before {
-  position:static;
-  content:"✓";
-  border-image:none;
-  clip-path:none;
-  z-index:auto;
+body .network:not(.down){color:#f1fffa}
+body .team-identity{color:var(--honey)}
+body .topbar .square{font-size:1.17rem}
+body .topbar .reset-trigger:hover{background:#4b244c}
+body .reset-trigger span{color:#ff99bd}
+body #sound[aria-pressed=true]{color:#131129;background:var(--mint)}
+body .topbar #stage-mix:empty{display:none}
+body :is(.surface,.rate-panel,.reset-dialog,.stage-dock:not(.studio-dock),.projection-lyrics,.lyric-sheet,.player:not(.is-projected)){
+  border:1px solid var(--soft-line);border-radius:clamp(22px,2.2vw,38px);
+  background:var(--card);box-shadow:var(--frame);isolation:isolate;
 }
-body :is(.primary,.score-button[aria-pressed=true],.reveal) {
-  --face:var(--mint-key);
-  color:#112343;
-  text-shadow:0 1px #e1fffa8a;
-  box-shadow:0 4px 8px #05001990,0 0 16px #50f5cc40;
+body .access{padding:clamp(29px,3.4vw,65px);text-align:left}
+body .access h1{font-size:clamp(2.3rem,3.25vw,4.45rem);text-wrap:initial}
+body .access .eyebrow{font-size:.91em;color:var(--mint)}
+body .access label{font-size:.9em}
+body .access #host-form input{height:58px}
+body .access .buttons{margin-top:8px}
+body .gate,body .opening{column-gap:min(5vw,96px)}
+body .gate .home-art,body .opening .home-art{width:min(100%,56svh);position:relative;isolation:isolate}
+body .home-art:before,.studio-record:before{
+  content:"";position:absolute;z-index:-1;inset:8% 6%;
+  background:radial-gradient(closest-side,#ff599136,transparent 97%);
 }
-body :is(.timer,.reset-actions .reset-confirm,.bubble.winner,.bubble.drawing) {
-  --face:var(--gold-key);
-  color:#321035;
-  text-shadow:0 1px #fff4d97a;
+body .home-art:after,.studio-record:after{
+  content:"";position:absolute;z-index:-1;inset:93% 10% -6%;border-radius:100%;
+  background:radial-gradient(closest-side,#070113ae,transparent);
 }
-body .timer.urgent {
-  --face:var(--violet-key);
-  color:#fff;
-  text-shadow:0 1px 2px #21051b;
-  box-shadow:0 0 15px #ff638c,0 0 2px 2px #ff6181;
+body .fabrique-host .robot-character{filter:drop-shadow(0 14px 25px #10081c66)}
+body :is(.stage-team-card,.tile,.score-card,.version-card){
+  border-radius:16px;background:linear-gradient(104deg,#30234a,#231e40);
+  border:1px solid var(--soft-line);box-shadow:0 4px 11px #0704223d;
 }
-body .version-card button:disabled {border-image:none;box-shadow:none;color:var(--mint);text-shadow:none}
-body .score-button {padding-bottom:4px}
-body .score-button[aria-pressed=true] {box-shadow:0 0 16px #4af3caab,0 0 0 2px #b9ffef}
-body :is(.stage-team-card,.tile,.score-card,.version-card,.chip,.network,.team-identity,.stage-audio) {
-  background:#180c2e;
-  border-color:transparent;
-  border-image:var(--grille) 56 61 55 fill / 13px 15px stretch;
-  border-radius:13px;
-  text-shadow:0 2px 3px #09031b;
-  box-shadow:0 4px 8px #09041e8a;
+body .stage-team-card{background:#211837f5}
+body .stage-team-card strong,body .tile strong,body .rank-team{font-weight:730}
+body :is(.stage-team-card small,.tile small,.version-card small){color:#d2cbe1;font-weight:540}
+body :is(.tile.active,.version-card:has(button:disabled)){border-color:var(--mint);background:#132c3c}
+body .score-card:first-child{background:linear-gradient(95deg,#573337,#352049);border-color:var(--honey)}
+body .stack :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){
+  background:#100d25;border:1px solid #ffffff40;box-shadow:0 1px #ffffff0d;
+  border-radius:13px;font-weight:560;outline-offset:2px;color:var(--milk)
 }
-body :is(.chip,.network,.team-identity,.stage-audio) {
-  border-image-width:8px 10px;
-  border-radius:8px;
+body .stack label:not(.portrait-choice,.band-poster-permission){font-weight:720}
+body .stack :is(select,input,textarea)::placeholder{color:#ada4c5;font-weight:500}
+body :is(.chip,.chip.assigned){
+  background:#42385f70;border:1px solid #ffffff21;
+  border-radius:9px;box-shadow:none;font-weight:650;color:#f7f1ff
 }
-body .stage-audio-toggle {text-shadow:none}
-body :is(.chip.assigned,.network:not(.down)) {color:#abffe6}
-body :is(.tile.active,.version-card:has(button:disabled)) {
-  box-shadow:0 0 0 2px #81fdda,0 0 12px #2af4c939;
+body .chip.assigned{color:#aaffec}
+body :is(.timer,.reveal,.bubble){
+  background:#513877;color:#fff9fa;border:1px solid #ffffff25;
+  box-shadow:inset 0 1px #ffffff15,0 4px 9px #10042c40;font-weight:700
 }
-body .score-card:first-child {
-  box-shadow:0 0 0 2px #ffcf70,0 0 17px #ffbe5f4a;
+body .bubble{background:#3d315f;border-radius:18px 18px 18px 4px}
+body :is(.reveal,.bubble.drawing,.bubble.winner){background:var(--mint);color:var(--ink)}
+body .timer{background:var(--honey);color:var(--ink);font-variant-numeric:tabular-nums}
+body .timer.urgent{background:#ff7699;color:var(--ink)}
+/* Intrinsic controls. Edges, type and pressed state are independent of label length. */
+body :is(.primary,.secondary,.choice,.score-button,.reset-actions button){
+  position:relative;isolation:isolate;
+  --key-bg:#413462;--key-ink:#fff;--key-edge:#251a42;
+  color:var(--key-ink);background:var(--key-bg);border:1px solid #ffffff24;
+  border-radius:15px;
+  text-shadow:none;letter-spacing:-.012em;
+  font-family:var(--display);font-weight:750;
+  box-shadow:inset 0 2px #ffffff15,inset 0 -2px #14092a10,0 4px 0 var(--key-edge),0 8px 15px #0b04293a;
+  transition:box-shadow .17s,transform .17s,background-color .17s,color .17s;
 }
-body .stack :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
-  border-radius:10px;
-  background:#1b1036;
-  border-color:#855ba9;
-  box-shadow:inset 0 3px 6px #080517c7,0 1px 1px #c797ff61;
+body :is(.primary,.score-button[aria-pressed=true]){
+  --key-bg:var(--honey);--key-edge:#da941e;--key-ink:var(--ink);
+  border-color:#fff0ab;box-shadow:inset 0 2px #fff6bdab,0 4px var(--key-edge),0 9px 22px #10032244;
 }
-
-/* The full screen DJ is only used in projection. In a tablet preview
-   the picture is part of the transport rather than the backdrop. */
-.player:not(.is-projected) .projection-mascot {display:none}
-.player:not(.is-projected) .show-disc img {width:min(42vw,22svh)}
-body .player:not(.is-projected) {padding:23px}
-body :is(.player:not(.is-projected),.reset-dialog,.lyric-sheet) {
-  border-image:var(--cabinet) 96 fill / var(--rim) stretch;
+body .secondary{--key-bg:#382b54}
+body .primary[aria-pressed=true],body .score-button[aria-pressed=true]{--key-bg:var(--mint);--key-edge:#22998f;border-color:#bfffec}
+body .version-card button:disabled{color:var(--mint);background:none;box-shadow:none;border:none}
+body .reset-actions .reset-confirm{--key-bg:#ff93b1;--key-edge:#c24c74;--key-ink:var(--ink);color:var(--ink)}
+body .choice{border-radius:18px;--key-bg:#352950}
+@media(hover:hover){
+ body :is(.primary,.secondary,.choice,.score-button,.reset-actions button):not(:disabled):hover {
+  transform:translateY(-2px);filter:brightness(1.075);
+  box-shadow:inset 0 2px #ffffff28,0 6px var(--key-edge),0 14px 24px #0b042944
+ }
 }
-body :is(.player:not(.is-projected),.reset-dialog)::before {content:none}
-body .lyric-sheet {--rim:22px}
-
-/* Let only the unlit middle of the room adapt to the viewport.
-   The woofers and the stage lights keep the artwork's pixel ratio. */
-@media (orientation:landscape) and (min-width:700px) {
-  body:not([data-view=control]) #scenery {
-    background:#13063b;
-    border-image:url("/art/palace.webp") 0 326 fill / 0 34.644vh stretch;
-  }
+body :is(.primary,.secondary,.choice,.score-button,.reset-actions button):not(:disabled):active{
+  transform:translateY(3px);box-shadow:inset 0 2px #18083519,0 1px var(--key-edge);
 }
-@media (orientation:portrait) {
-  body:not([data-view=control]) #scenery {
-    background:#13063b;
-    border-image:url("/art/palace-mobile.webp") 420 0 670 fill / 44.634vw 0 71.201vw stretch;
-  }
+body .player:not(.is-projected) .projection-mascot{display:none}
+.player:not(.is-projected) .show-disc img{width:min(42vw,22svh)}
+body .player:not(.is-projected){padding:23px}
+body .screen-controls[open]{background:#17122d;border-color:#51416c}
+body .visualizer i{background:linear-gradient(#ffe364,#f889c8 48%,#a079ff);border-radius:10px}
+@media(max-width:699px){
+  body .topbar .brand{width:clamp(96px,26vw,158px)}
+  body .topbar .network{border-radius:20px}
+  body .gate .home-art,body .opening .home-art{width:min(58vw,32svh)}
+  body .access{text-align:center;padding:24px}
+  body .access h1{font-size:clamp(1.8rem,8vw,2.5rem)}
 }
-/* The equalizer draws each of its 31 moving lamps from the meter above the cabinet. */
-body .visualizer i {
-  background-image:url("/art/console-levels.webp");
-  background-size:3100% 100%;
-  border-radius:3px;
-  mix-blend-mode:screen;
-}
-body .screen-controls {
-  border-color:transparent;
-  background:#13092e;
-  border-radius:12px;
-  border-image:var(--grille) 52 60 51 fill / 13px stretch;
-}
-body .screen-controls[open] {border-image:none; border-color:#553278}
-@media (max-width:699px) {
-  body .screen-controls {
-    position:relative;
-    inset:auto;
-    width:fit-content;
-    max-width:100%;
-    margin:24px auto 0;
-  }
-}
-
+@media(prefers-reduced-motion:reduce){body #scenery::before{animation:none}}
 /* A stationary illuminated platter surrounds the moving record.
    The cqi-based number labels continue to scale with the playable area. */
 body .roulette {
@@ -192,4 +174,34 @@ body .wheel-center {
   background:#16062b url('/art/console-vinyl.webp') center / 118% no-repeat;
   border-color:#ffd592;
 }
-body .wheel-pointer {background:var(--gold-key) center / 100% 100%}
+body .wheel-pointer {background:#ffe36a}
+/* In a holding scene there is room for the presenter above the title. */
+body[data-view=team] #content .wait.with-scene-dj:not(.signup,.on-air-question,.podium,.compact) .scene-dj{
+  position:relative;top:auto;left:auto;width:min(24svh,43vw,235px);
+  margin:max(-12svh,-100px) auto 15px
+}
+body[data-view=team] .wait.with-scene-dj:not(.on-air-question,.signup,.podium) .lede{max-width:34ch}
+body .version-card:has(button:disabled) button:disabled{
+  background:#7cf4cf16;color:var(--mint);border:1px solid #7cf4cf55;
+  box-shadow:none;text-shadow:none;transform:none
+}
+body .version-card button:disabled:before{content:'✓';font-family:system-ui}
+body .topbar .square,body .topbar .reset-trigger{transition:background .2s,transform .2s}
+body .topbar .square:hover{background:#4c335d;transform:translateY(-1px)}
+@media(min-width:700px){
+  body[data-view=team] .content:has(.wait.with-scene-dj:not(.signup,.on-air-question,.compact,.podium)){padding-top:13svh}
+  body[data-view=team] .on-air-question .scene-dj{width:clamp(140px,16vw,193px);left:-16%;top:-10%}
+}
+@media(max-width:699px){
+  body[data-view=team] .content:has(.wait.with-scene-dj:not(.signup,.on-air-question,.compact,.podium)){padding-top:14svh}
+  body[data-view=team] .content .wait.with-scene-dj:not(.signup,.on-air-question,.compact,.podium) .lede{font-size:1rem}
+}
+@media (prefers-reduced-motion:no-preference){
+ body .primary:not(:disabled),body .choice{transition:transform .2s cubic-bezier(.2,.8,.3,1.4),box-shadow .18s,filter .16s}
+ .score-button[aria-pressed=true]{animation:note-in .3s cubic-bezier(.2,.82,.28,1.28)}
+ .studio-mode input:checked + span{animation:mode-in .25s ease-out}
+ .writing .song-ticket:before{animation:press-tape .58s .25s cubic-bezier(.17,.76,.33,1.22) backwards}
+ @keyframes press-tape{from{opacity:0;translate:0 -22px;rotate:-15deg}to{opacity:1;translate:0 0;rotate:0deg}}
+ @keyframes note-in{0%{scale:.88}68%{scale:1.045}100%{scale:1}}
+ @keyframes mode-in{0%{opacity:.6}100%{opacity:1}}
+}

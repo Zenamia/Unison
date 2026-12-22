@@ -7,6 +7,7 @@ import {startProjection,updateProjection,playProjection,pauseProjection,endProje
 
 import {setupReset} from "./reset.mjs";
 import {mountDisco} from "./disco.mjs";
+import {mountStage} from "./stage-fit.mjs";
 import {refreshSprites} from "./dj.mjs";
 import {enterScene,revealChoice,spinWheel} from "./show-motion.mjs";
 
@@ -43,6 +44,7 @@ const soundButton=$("sound");
 let effects=false;
 const soundClips={};
 const el=$("content");
+const stage=view==="screen"?mountStage(el):null;
 const player=$("player");
 const syncReset=setupReset({hostView,player,act,notify});
 const audio=$("show-audio");
@@ -143,7 +145,7 @@ function lobby(){
   const count=teams.filter(t=>t.ready).length;
   const actions=button("Lancer la roulette","draw",{disabled:teams.length<2 || count!==teams.length})+
     button("Tirage automatique","auto",{kind:"secondary",disabled:teams.length<2});
-  return '<section class="stage-board lobby-board">'+stageHeader("À vous de jouer !",count+' équipe'+(count===1?" prête":"s prêtes")+' · '+state.participants+' / '+state.settings.participants+' participants',"appear")+teamCards(teams,true)+'<div class="stage-dock"><div class="join-sign"><img src="/live-qr.png?origin='+encodeURIComponent(location.origin)+'" width="120" height="120" alt="QR code pour rejoindre sur une tablette"><div class="link-box"><output dir="ltr">'+safe(location.origin+"/jouer")+'</output>'+button("Copier le lien tablettes","copy",{kind:"secondary"})+'</div></div><div class="buttons">'+actions+'</div></div></section>';
+  return '<section class="stage-board lobby-board">'+stageHeader("À vous de jouer !",count+' équipe'+(count<=1?" prête":"s prêtes")+' · '+state.participants+' / '+state.settings.participants+' participants',"appear")+teamCards(teams,true)+'<div class="stage-dock"><div class="join-sign"><img src="/live-qr.png?origin='+encodeURIComponent(location.origin)+'" width="120" height="120" alt="QR code pour rejoindre sur une tablette"><div class="link-box"><output dir="ltr">'+safe(location.origin+"/jouer")+'</output>'+button("Copier le lien tablettes","copy",{kind:"secondary"})+'</div></div><div class="buttons">'+actions+'</div></div></section>';
 }
 const wheelNumber=index=>String(index+1).padStart(2,"0");
 function wheel(pool, active, portraits){
@@ -280,11 +282,7 @@ function syncPhrases(chart,messages){
     }
     if(bubble.dataset.count!==String(total))bubble.dataset.count=total;
   }
-  if(added&&state.phase==="question"){
-    document.fonts.ready.then(()=>{
-      if(chart.isConnected)chart.scrollTop=chart.scrollHeight;
-    });
-  }
+  stage?.messages(chart,added&&state.phase==="question",$("winning-choice").hidden?null:state.round.winner);
 }
 function updateVisualVotes(){
   const chart=$("visual-votes");
@@ -316,11 +314,15 @@ function updateVisualVotes(){
     const next=el.querySelector('[data-action="next"]');
     if(next?.disabled){
       // The bubble draw finishes asynchronously unless reduced motion is on.
-      if(!result.hidden)next.disabled=false;
+      const finish=()=>{
+        next.disabled=false;
+        stage?.messages(chart,false,winner);
+      };
+      if(!result.hidden)finish();
       else{
         const done=new MutationObserver(()=>{
           done.disconnect();
-          next.disabled=false;
+          finish();
         });
         done.observe(result,{attributes:true,attributeFilter:["hidden"]});
       }
@@ -408,9 +410,41 @@ function voteQuestion(me){
   return '<section class="surface wait compact on-air-question"><p class="eyebrow">'+safe("Pour "+target.name+" · "+(round.index+1)+"/4")+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+readyNode()+'</div>'+timerBar()+
     votes+'</section>';
 }
+// Keep the team's original brief and the validated lyrics separate. Switching
+// editors never unmounts a field and the screen title has no click target.
+function studioBill(me){
+  const {style,language,singer,phrase}=me.choices;
+  const values=[styles.find(s=>s.id===style)?.label||style,languages.find(s=>s.id===language)?.label||language,
+    singers.find(s=>s.id===singer)?.label||singer];
+  return '<header class="studio-bill"><div class="studio-record">'+robot("idle","dj-desk")+'</div>'+
+    '<div class="studio-act"><p class="eyebrow">En studio avec</p><h1 dir="auto">'+safe(me.name)+'</h1></div>'+
+    '<div class="studio-rules"><div class="studio-credits">'+values.map(v=>'<span>'+safe(v)+'</span>').join("")+'</div>'+
+    '<p class="studio-quote"><span>Phrase imposée</span><q dir="auto">'+safe(phrase)+'</q></p></div></header>';
+}
+function studioBrief(me){
+  const brief=me.brief||{};
+  const lyrics=brief.mode==="lyrics";
+  const genres=styles.filter(s=>s.id!==me.choices.style).map(s=>'<option value="'+s.id+'" '+(s.id===brief.fusion?'selected':'')+'>'+safe(s.label)+'</option>').join("");
+  return '<form id="write-form" class="stack" '+(me.draft?"hidden":"")+'>'+
+    '<div class="ticket-title"><p class="eyebrow">Les paroles</p><h2 tabindex="-1">Écrivez votre tube</h2></div>'+
+    '<fieldset class="studio-mode"><legend>Point de départ</legend>'+
+    '<label><input type="radio" name="mode" value="keywords" '+(!lyrics?'checked':'')+'><span>Nos idées</span></label>'+
+    '<label><input type="radio" name="mode" value="lyrics" '+(lyrics?'checked':'')+'><span>Nos paroles</span></label></fieldset>'+
+    '<label class="studio-copy"><span class="idea-prompt">Une anecdote, des mots-clés…</span>'+
+    '<span class="song-prompt">Vos paroles, même incomplètes</span>'+
+    '<textarea name="text" rows="4" dir="auto" required maxlength="900" placeholder="Vendredi, on a retrouvé le badge de Samir dans la boîte à gâteaux…">'+safe(brief.text)+'</textarea></label>'+
+    '<label class="studio-extra">Mélanger avec un autre style <small>(facultatif)</small><select name="fusion"><option value="">Garder le style du public</option>'+genres+'</select></label>'+
+    '<div class="ticket-foot"><button class="primary" type="submit">Préparer les paroles</button>'+
+    (me.draft?'<button type="button" class="studio-return" data-action="show-draft">Retour aux paroles</button>':'')+'</div></form>';
+}
 function studio(me){
-  const opening = '<p class="eyebrow">Studio de votre équipe</p><h1>'+safe(me.name)+'</h1>'+choicesFor(me);
-  if(me.work==="generating"||me.work==="writing")return '<section class="surface wait compact">'+opening+'<p class="reveal">'+safe(me.progress||(me.work==="writing"?"Préparation des paroles…":"Composition en cours…"))+'</p></section>';
+  if(me.work==="generating"||me.work==="writing"){
+    const writing=me.work==="writing";
+    return '<section class="surface wait compact studio-busy">'+robot("dance","dj-desk")+
+      '<p class="eyebrow">'+safe(me.name)+'</p><h1>'+(writing?"On écrit le refrain…":"En cabine !")+'</h1>'+
+      '<p class="lede" role="status">'+safe(me.progress||(writing?"Préparation des paroles…":"Composition en cours…"))+'</p>'+
+      '<div class="tape" aria-hidden="true">'+Array.from({length:9},()=>"<i></i>").join("")+'</div></section>';
+  }
   if(me.work==="done"){
     const versions=me.versions.map((version,i)=>{
       const label=version.lyricsCheck==="checked"?"Paroles concordantes":"Paroles à vérifier";
@@ -422,17 +456,38 @@ function studio(me){
     const attribution='<div class="release-title"><p class="eyebrow">'+safe(me.name)+'</p><h1>'+safe(me.title||"Votre chanson")+'</h1>'+choicesFor(me)+'</div>';
     return '<section class="surface wait compact song-ready"><div class="release-header">'+release+attribution+'</div><p class="lede">Quelle version passe sur scène ?</p><div class="version-list">'+versions+'</div><div class="buttons">'+button("Retravailler la chanson","revise",{kind:"secondary"})+'</div></section>';
   }
-  const error=me.error?'<p class="reveal">'+safe(me.error)+'</p>':"";
+  const oldError=me.error?.includes("rédaction est indisponible");
+  const warning=me.error?'<div class="studio-notice" role="alert">'+safe(oldError&&me.brief?.text?
+    "La dernière tentative a échoué. Vos idées sont ici, vous pouvez relancer la rédaction.":me.error)+'</div>':"";
   const draft=me.draft;
   const split=draft?.split??Math.ceil((draft?.verse.length??0)/2);
-  const edit=draft?'<form class="stack" id="generate-form"><h2>Validez les paroles</h2>'+(draft.completed?'<p class="muted">Les couplets et le refrain sont prêts à relire avant l’envoi à Suno.</p>':"")+
+  const edit=draft?'<form class="stack" id="generate-form">'+
+    '<div class="ticket-title"><p class="eyebrow">Avant la mise en musique</p><h2 tabindex="-1">Validez les paroles</h2></div>'+
     '<label>Titre<input required dir="auto" name="title" maxlength="75" value="'+safe(draft.title)+'"></label>'+
     '<label>Couplet 1<textarea dir="auto" required name="verse" rows="4">'+safe(draft.verse.slice(0,split).join("\n"))+'</textarea></label>'+
     '<label>Refrain<textarea dir="auto" required name="chorus" rows="3">'+safe(draft.chorus.join("\n"))+'</textarea></label>'+
     '<label>Couplet 2<textarea dir="auto" required name="verse2" rows="4">'+safe(draft.verse.slice(split).join("\n"))+'</textarea></label>'+
-    '<div class="buttons"><button class="primary" type="submit">Valider et générer la chanson</button></div></form>':"";
+    '<div class="ticket-foot"><button class="primary" type="submit">Valider et générer la chanson</button>'+
+    '<button type="button" class="studio-return" data-action="show-brief">Revoir nos idées</button></div></form>':"";
   const restore=me.revising?'<div class="buttons">'+button("Garder les versions précédentes","restore",{kind:"secondary"})+'</div>':"";
-  return '<section class="surface wait compact writing">'+opening+error+restore+edit+'<details '+(!me.draft?"open":"")+' class="studio-details"><summary>'+ (me.draft?"Repartir de vos idées":"Écrire votre chanson")+'</summary><form id="write-form" class="stack"><label>Votre point de départ<select name="mode"><option value="keywords">Des mots-clés ou une anecdote</option><option value="lyrics">Mes propres paroles</option></select></label><label>Vos idées ou vos paroles<textarea name="text" rows="5" dir="auto" required maxlength="900" placeholder="Une anecdote, une victoire, un détail drôle de votre métier…"></textarea></label><label>Fusion musicale facultative<select name="fusion"><option value="">Garder le genre choisi par le public</option>'+styles.filter(style=>style.id!==me.choices.style).map(style=>'<option value="'+style.id+'">'+safe(style.label)+'</option>').join("")+'</select></label><div class="buttons"><button class="primary" type="submit">Préparer les paroles</button></div></form></details></section>';
+  return '<section class="surface writing">'+studioBill(me)+'<div class="song-ticket">'+warning+edit+studioBrief(me)+restore+'</div></section>';
+}
+function syncBrief(){
+  const form=$("write-form");
+  if(!form)return;
+  const field=form.elements.text;
+  const lyrics=form.elements.mode.value==="lyrics";
+  field.placeholder=lyrics?"[Couplet 1]\nVos premières lignes…\n[Refrain]\n"+state.me.choices.phrase:"Vendredi, on a retrouvé le badge de Samir dans la boîte à gâteaux…";
+}
+function switchEditor(review){
+  const edit=$("generate-form"),brief=$("write-form");
+  if(!edit||!brief)return;
+  edit.hidden=!review;
+  brief.hidden=review;
+  const active=review?edit:brief;
+  active.querySelector("h2").focus({preventScroll:true});
+  enterScene(active,"edit");
+  if(active.getBoundingClientRect().top<0)active.scrollIntoView({block:"start"});
 }
 function rating(me){
   const target=findTeam(state.target);
@@ -479,7 +534,8 @@ function screenControls(){
   if(state.phase==="closed")return "";
   const teams=state.teams.map(team=>'<div class="table-line"><span>'+safe(team.name)+'</span>'+button(team.released?"Réintégrer":"Libérer",team.released?"returnTeam":"release",{kind:"secondary",team:team.id})+'</div>').join("");
   const actions=state.phase==="question"?button("Prolonger de 5 s","extend",{kind:"secondary",value:5})+button("Révéler maintenant","closeQuestion",{kind:"secondary"}):"";
-  return '<details class="screen-controls"><summary>Commandes animateur</summary><div class="stack">'+teams+'<div class="buttons">'+actions+'</div></div></details>';
+  if(!teams&&!actions)return "";
+  return '<details class="screen-controls"><summary>Commandes animateur</summary><div class="stack"><div class="stage-directory">'+teams+'</div>'+(actions?'<div class="buttons">'+actions+'</div>':"")+'</div></details>';
 }
 
 function signature(){
@@ -522,7 +578,7 @@ function render(){
     const oldTeams=new Set([...el.querySelectorAll(".stage-team-card")].map(c=>c.dataset.id));
     renderKey=key;
     const controlsOpen=el.querySelector(".screen-controls")?.open;
-    const scroller=el.querySelector(".stage-teams,.rank-list,.playlist");
+    const scroller=stage?null:el.querySelector(".stage-teams,.rank-list,.playlist");
     const scrollTop=sceneChanged?0:scroller?.scrollTop;
     const content=hostView&&!state.host?hostGate():view==="screen"?screen()+screenControls():view==="control"?regulation():view==="team"?participant():home();
     el.innerHTML=content; // All participant-provided text is escaped before templating.
@@ -531,6 +587,7 @@ function render(){
     if(scrollTop&&nextScroll)nextScroll.scrollTop=scrollTop;
     if(sceneChanged&&window.scrollY>0)window.scrollTo(0,0);
     initializeWheel();
+    if(view==="team"&&state.me&&state.phase==="studio")syncBrief();
     if(view==="team"||view==="screen")leadPlayer();
     if(view==="team"&&!state.me?.released&&(state.phase==="lobby"||state.phase==="studio"&&state.me)){
       if(state.me)el.querySelector("section.surface")?.insertAdjacentHTML("beforeend",posterPanel({photo:state.me.poster}));
@@ -546,6 +603,7 @@ function render(){
     }else if(view!=="control"&&sceneChanged)enterScene(el.firstElementChild,el.querySelector(".song-ready")?"release":state.phase);
     if(!sceneChanged)for(const card of el.querySelectorAll(".stage-team-card"))if(!oldTeams.has(card.dataset.id))enterScene(card,"arrive");
     refreshSprites(document,sceneChanged);
+    stage?.refresh(sceneChanged);
   }
   const tally=$("rating-tally");
   if(tally){
@@ -635,7 +693,6 @@ async function request(kind, data){
 async function act(kind, data){
   if(waiting)return false;
   waiting=true;
-  warmAudio();
   playEffect("click");
   try{await request(kind,data);return true;}
   catch(error){notify(error.message);playEffect("tick");return false;}
@@ -650,12 +707,14 @@ async function copyJoin(){
   catch{notify(link);}
 }
 el.addEventListener("input",event=>{
+  if(event.target.name==="mode")syncBrief();
   if(event.target.name==="phrase")syncPhraseField(event.target);
 });
 el.addEventListener("click",async event=>{
   const control=event.target.closest("[data-action]");
   if(!control||control.disabled||waiting)return;
   const {action,team,value}=control.dataset;
+  if(action==="show-brief"||action==="show-draft")return switchEditor(action==="show-draft");
   if(action==="copy")return copyJoin();
   if(action==="leave"){storage.removeItem("imys-live-team");teamToken="";return refresh();}
   if(action==="answer")return answer(value);
@@ -695,7 +754,7 @@ el.addEventListener("submit",async event=>{
   if(form.id==="host-form"){
     roomCode=String(data.get("code")).trim();
     await refresh();
-    if(state?.host){storage.setItem("imys-live-host",roomCode);warmAudio();}
+    if(state?.host)storage.setItem("imys-live-host",roomCode);
     else notify("Code régie invalide.");
     return;
   }
@@ -707,11 +766,18 @@ el.addEventListener("submit",async event=>{
 });
 el.addEventListener("focusout",()=>{if(view==="control")setTimeout(()=>state&&render(),25);});
 
-function warmAudio(){
-  if(!audioContext){
-    try{audioContext=new AudioContext();}catch{}
+function getAudioContext(){
+  if(!audioContext||audioContext.state==="closed"){
+    const Engine=globalThis.AudioContext??globalThis.webkitAudioContext;
+    audioContext=new Engine();
   }
-  if(audioContext?.state==="suspended")audioContext.resume().catch(()=>{});
+  return audioContext;
+}
+function warmAudio(){
+  try{
+    const context=getAudioContext();
+    if(context.state!=="running")context.resume().catch(()=>{});
+  }catch{}
 }
 function playEffect(kind){
   if(!effects)return;
@@ -811,7 +877,10 @@ function showPlayer(team,url,canVote){
   refreshSprites(player);
   setUpVisualizer();
   warmAudio();
-  audio.play().catch(()=>$("pause").textContent="Lecture");
+  audio.play().catch(error=>{
+    if(!player.open||activeTrack?.url!==url||error.name==="AbortError")return;
+    $("pause").textContent=error.name==="NotAllowedError"?"Lancer la chanson":"Réessayer";
+  });
 }
 function openSelected(id){
   const team=findTeam(id);
@@ -822,6 +891,8 @@ async function preview(version){
   const me=state.me;
   const track=me?.versions?.find(item=>item.index===version);
   if(!track)return;
+  // Unlock Web Audio while the tablet tap is still a trusted gesture.
+  warmAudio();
   try{
     const response=await fetch(track.url,{headers:headers(),signal:AbortSignal.timeout(20000)});
     if(!response.ok)throw Error("Cette version est indisponible.");
@@ -922,22 +993,27 @@ $("full").addEventListener("click",async()=>{
 soundButton.addEventListener("click",()=>{
   effects=!effects;
   soundButton.setAttribute("aria-pressed",String(effects));
-  soundButton.setAttribute("aria-label",effects?"Désactiver le son":"Activer le son");
+  soundButton.title=effects?"Couper les bruitages":"Activer les bruitages";
+  soundButton.setAttribute("aria-label",soundButton.title);
   if(effects){warmAudio();playEffect("open");}
   else for(const clip of Object.values(soundClips))clip.pause();
 });
 soundButton.hidden=view!=="screen";
+soundButton.textContent="FX";
+soundButton.classList.add("audio-fx");
+soundButton.title="Activer les bruitages";
+soundButton.setAttribute("aria-label",soundButton.title);
 $("full").hidden=view!=="screen";
 document.body.dataset.view=view;
 if(view!=="control")mountDisco($("mirror"));
-if(view==="screen")setupAmbience({mount:$("stage-mix"),player});
+if(view==="screen")setupAmbience({mount:$("stage-mix"),player,getContext:getAudioContext});
 if(view==="home"){
   el.innerHTML=home();
   enterScene(el.firstElementChild,"home");
   refreshSprites();
   $("connection").hidden=true;
 }else{
-  if(hostView&&!roomCode){el.innerHTML=hostGate();renderKey="host-gate";enterScene(el.firstElementChild,"gate");refreshSprites();}
+  if(hostView&&!roomCode){el.innerHTML=hostGate();renderKey="host-gate";enterScene(el.firstElementChild,"gate");refreshSprites();stage?.refresh(true)}
   refresh();
   let interval;
   function schedulePolls(){

@@ -5,10 +5,10 @@ const palettes={
   rock:{ink:"#fbebda",base:"#11121a",accent:"#f94a57",photo:"#4e5264",tone:"grayscale(1) contrast(1.31)",font:'900 126px Arial Black, system-ui',frame:[75,354,930,737]},
   rap:{ink:"#fcf5e5",base:"#181517",accent:"#ffd639",photo:"#4f4037",tone:"grayscale(.88) contrast(1.24)",font:'900 114px Arial Black, system-ui',frame:[67,144,946,824]},
   opera:{ink:"#2a1426",base:"#f3e6d1",accent:"#8f354e",photo:"#472c42",tone:"sepia(.43) saturate(.72)",font:'bold 113px Georgia, serif',frame:[119,369,842,643]},
-  chaabi:{ink:"#ffecc2",base:"#160f27",accent:"#f89747",photo:"#203a44",tone:"saturate(1.2) contrast(1.03)",font:'700 108px Fredoka, system-ui',frame:[82,340,916,728]},
+  chaabi:{ink:"#ffecc2",base:"#160f27",accent:"#f89747",photo:"#203a44",tone:"saturate(1.2) contrast(1.03)",font:'700 108px Bricolage, system-ui',frame:[82,340,916,728]},
   pop:{ink:"#e8fffe",base:"#100937",accent:"#92f8fa",photo:"#3a2654",tone:"saturate(1.3) contrast(1.03)",font:'italic 900 114px Arial, system-ui',frame:[70,328,940,744]},
-  disco:{ink:"#fff4ea",base:"#230e31",accent:"#fba6ff",photo:"#3b264f",tone:"saturate(1.2) contrast(1.15)",font:'700 124px Fredoka, system-ui',frame:[85,352,910,729]},
-  neutral:{ink:"#f5f3ff",base:"#160d2a",accent:"#a8ffe4",photo:"#4c3056",tone:"saturate(1.12)",font:'700 115px Fredoka, system-ui',frame:[85,340,910,746]},
+  disco:{ink:"#fff4ea",base:"#230e31",accent:"#fba6ff",photo:"#3b264f",tone:"saturate(1.2) contrast(1.15)",font:'700 124px Bricolage, system-ui',frame:[85,352,910,729]},
+  neutral:{ink:"#f5f3ff",base:"#160d2a",accent:"#a8ffe4",photo:"#4c3056",tone:"saturate(1.12)",font:'700 115px Bricolage, system-ui',frame:[85,340,910,746]},
 };
 
 export function decodePhoto(blob){
@@ -164,11 +164,11 @@ export function drawPoster(canvas,image,{name,title,style}){
   const titleY=style==="rap"?1068:205;
   const nameText=(name?.trim()||"Votre groupe").toLocaleUpperCase("fr");
   headline(context,nameText,look,titleY);
-  imprint(context,"UNISSON", {x:85,y:64,color:look.accent,align:"left",font:"Fredoka, system-ui",size:26});
+  imprint(context,"UNISSON", {x:85,y:64,color:look.accent,align:"left",font:"Bricolage, system-ui",size:26});
   imprint(context,genre.toLocaleUpperCase("fr"),{x:995,y:64,color:look.ink,align:"right",size:21,max:520});
-  if(title&&title!==name)imprint(context,title,{y:style==="rap"?1191:1173,color:look.ink,size:36,font:"Fredoka, system-ui"});
+  if(title&&title!==name)imprint(context,title,{y:style==="rap"?1191:1173,color:look.ink,size:36,font:"Bricolage, system-ui"});
   context.strokeStyle=look.accent;
   context.lineWidth=2;
   context.beginPath();context.moveTo(85,1258);context.lineTo(995,1258);context.stroke();
-  imprint(context,"LA FABRIQUE À TUBES",{y:1297,color:look.accent,size:23,font:"Fredoka, system-ui"});
+  imprint(context,"LA FABRIQUE À TUBES",{y:1297,color:look.accent,size:23,font:"Bricolage, system-ui"});
 }

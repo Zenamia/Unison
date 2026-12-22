@@ -1,0 +1,502 @@
+/* Projection has three stable zones. Tablet pages keep their own flow. */
+body[data-view=screen] {
+  --stage-footer:clamp(48px,8dvh,84px);
+  --stage-top:15.4dvh;
+  --stage-gap:clamp(8px,1.6dvh,22px);
+  height:100dvh;
+  overflow:clip;
+  overscroll-behavior:none;
+}
+body[data-view=screen] #page {
+  display:grid;
+  grid-template-rows:minmax(var(--stage-top),auto) minmax(0,1fr) var(--stage-footer);
+  grid-template-columns:minmax(0,1fr);
+  min-height:0;
+  height:100%;
+  overflow:clip;
+}
+body[data-view=screen] .topbar {align-self:start}
+body[data-view=screen] #content {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+  width:min(84vw,1840px);
+  padding:0;
+  min-height:0;
+}
+body[data-view=screen] #content > section {
+  flex:none;
+  margin-block:0;
+  transform-origin:50% 50%;
+}
+body[data-view=screen] #content > :is(.surface,.stage-grid) {width:100%}
+body[data-view=screen] #content > :is(.listening,.on-air-question,.podium) {
+  width:min(75vw,1460px);
+  padding:clamp(18px,3dvh,45px) clamp(26px,3vw,60px);
+}
+body[data-view=screen] #content .scene-dj {
+  width:min(15.7vw,26dvh);
+  bottom:-3%;
+  left:-15.2%;
+  display:block;
+}
+body[data-view=screen] #content > :is(.listening,.on-air-question,.podium) h1 {
+  font-size:clamp(26px,min(4vw,6.3dvh),88px);
+  line-height:1.04;
+}
+body[data-view=screen] #content .eyebrow {margin-bottom:.42em}
+body[data-view=screen] #content :is(.rank-list,.playlist,.bubbles,.stage-teams,.wheel-roster) {
+  max-height:none;
+  overflow:visible;
+  padding:0;
+}
+body[data-view=screen] #content :is(.on-air-question,.listening,.podium) .buttons {margin-block:var(--stage-gap) 0}
+body[data-view=screen] #content .buttons:not(.playlist) > button {
+  font-size:clamp(14px,min(1.32vw,2.45dvh),28px);
+  min-height:clamp(36px,6.2dvh,75px);
+  padding:.61em 1.25em;
+}
+body[data-view=screen] #content .eyebrow,
+body[data-view=screen] #content .stage-heading p {line-height:1.25}
+body[data-view=screen] #content .stage-board {width:100%;margin-inline:0}
+body[data-view=screen] #content .stage-heading h1 {font-size:clamp(26px,min(4.6vw,6.8dvh),96px)}
+body[data-view=screen] #content .stage-heading p {font-size:clamp(14px,min(1.45vw,2.4dvh),30px)}
+body[data-view=screen] #content .headline-dj {width:min(13.5vw,15dvh)}
+body[data-view=screen] #content .stage-teams {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(6px,.92dvh,15px);
+  margin:var(--stage-gap) auto;
+}
+body[data-view=screen] #content .stage-teams:not(:has(>.stage-team-card:nth-child(3))) {
+  grid-template-columns:repeat(auto-fit,minmax(36%,1fr));
+  max-width:950px;
+}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(7)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(13)) {grid-template-columns:repeat(5,minmax(0,1fr))}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(21)) {grid-template-columns:repeat(6,minmax(0,1fr))}
+body[data-view=screen] #content .stage-teams .stage-team-card {
+  gap:.45dvh;
+  padding:min(1dvh,15px) min(1.02vw,22px);
+  line-height:1.1;
+}
+body[data-view=screen] #content .stage-team-card header {gap:.55em}
+body[data-view=screen] #content .stage-team-card strong {font-size:clamp(14px,min(1.65vw,2.5dvh),38px)}
+body[data-view=screen] #content .stage-team-card small {font-size:clamp(12px,min(1.13vw,1.95dvh),24px)}
+body[data-view=screen] #content .stage-team-card progress {height:clamp(3px,.55dvh,8px)}
+body[data-view=screen] #content .stage-team-card .team-portrait {width:min(3vw,4dvh)}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(13)) .stage-team-card {
+  padding:min(.61dvh,8px) min(.7vw,16px);
+  gap:.32dvh;
+  border-radius:clamp(10px,1vw,22px);
+}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(13)) .team-portrait {width:min(2.2vw,2.85dvh)}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(13)) strong {font-size:clamp(12px,min(1.11vw,1.95dvh),24px)}
+body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(13)) small {font-size:clamp(11px,min(1.01vw,1.64dvh),22px)}
+body[data-view=screen] #content .stage-dock:not(.studio-dock) {
+  width:min(92%,1250px);
+  margin:auto;
+  padding:1.35dvh 1.65vw;
+  gap:1.2vw;
+}
+body[data-view=screen] #content .stage-dock:not(.studio-dock) .buttons {gap:1dvh}
+body[data-view=screen] #content .stage-dock .secondary {font-size:clamp(13px,1.05vw,22px);min-height:clamp(31px,4.6dvh,64px)}
+body[data-view=screen] #content .join-sign img {width:min(10vw,13.2dvh);border-radius:11%}
+body[data-view=screen] #content .stage-dock .buttons {flex:none}
+body[data-view=screen] #content .stage-board:has(.stage-team-card:nth-child(17)) .headline-dj {width:min(9vw,12dvh)}
+body[data-view=screen] #content .stage-board:has(.stage-team-card:nth-child(17)) h1 {font-size:min(4.25vw,5.6dvh)}
+body[data-view=screen] #content .stage-board:has(.stage-team-card:nth-child(17)) .stage-teams {margin-block:1dvh}
+body[data-view=screen] #content .stage-board:has(.stage-team-card:nth-child(17)) .stage-dock:not(.studio-dock) {padding-block:1dvh}
+
+/* Keep the needle and its legend aligned on both 4:3 and 16:9 displays. */
+body[data-view=screen] #content .wheel-roster {--band-gap:clamp(3px,.34vw,8px)}
+body[data-view=screen] #content .wheel-entry.lit {border-image:none;box-shadow:none}
+body[data-view=screen] #content .wheel-entry bdi {font-weight:650}
+body[data-view=screen] #content .wheel-track {border-image:none}
+body[data-view=screen] #content .wheel-dj {width:min(8.8vw,11.8dvh)}
+body[data-view=screen] #content .wheel-console #draw-controls button {
+  padding-inline:1em;
+  font-size:clamp(13px,min(1.28vw,2.15dvh),25px);
+}
+body[data-view=screen] #content .on-air-question :is(.timer-track,.chart,.bubbles,.phrase-guide) {margin-top:var(--stage-gap)}
+body[data-view=screen] #content .on-air-question .chart {gap:1.15dvh}
+body[data-view=screen] #content .chart-row {font-size:clamp(16px,min(1.6vw,2.75dvh),34px)}
+body[data-view=screen] #content .chart-label .avatar-art {width:clamp(30px,min(3.8vw,5.5dvh),75px)}
+body[data-view=screen] #content .robot-result {width:min(7vw,10dvh)}
+body[data-view=screen] #content .bubbles {gap:clamp(7px,.85vw,18px)}
+body[data-view=screen] #content .bubbles:has(.bubble:nth-child(5)) {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+}
+body[data-view=screen] #content .bubble {
+  font-size:clamp(14px,min(1.4vw,2.48dvh),30px);
+  line-height:1.3;
+  padding:.52em 1.1em;
+  text-wrap:balance;
+}
+body[data-view=screen] #content .bubble:dir(rtl) {line-height:1.56}
+body[data-view=screen] #content #winning-choice .reveal {
+  margin:var(--stage-gap) auto 0;
+  font-size:clamp(20px,min(2.4vw,3.7dvh),46px);
+}
+body[data-view=screen] #content :is(.playlist,.rank-list) {
+  gap:clamp(7px,1.1dvh,15px);
+  margin-top:var(--stage-gap);
+}
+body[data-view=screen] #content :is(.playlist .tile,.rank-list .score-card) {
+  padding:clamp(6px,1.07dvh,20px) min(1.16vw,25px);
+  gap:clamp(8px,1vw,20px);
+  border-radius:clamp(12px,1vw,25px);
+}
+body[data-view=screen] #content :is(.playlist,.rank-list) strong {
+  font-size:clamp(16px,min(1.52vw,2.6dvh),33px);
+  line-height:1.14;
+}
+body[data-view=screen] #content .rank-list .rank-team .team-portrait,
+body[data-view=screen] #content .playlist .team-portrait {width:clamp(32px,min(3.8vw,5.75dvh),72px)}
+body[data-view=screen] #content .score-card > div {display:grid;grid-template-columns:1fr;gap:0}
+body[data-view=screen] #content .score-card .muted {margin-inline-start:calc(clamp(32px,min(3.8vw,5.75dvh),72px) + 1em)}
+body[data-view=screen] #content :is(.score-card .muted,.tile small) {font-size:clamp(12px,min(1.13vw,1.87dvh),24px)}
+body[data-view=screen] #content .tile small {margin-top:.2em}
+body[data-view=screen] #content .rating-meter {padding-block:2dvh;gap:1.5vw}
+body[data-view=screen] #content .rating-meter strong {font-size:min(13vw,18dvh)}
+body[data-view=screen] #content .robot-tally {width:min(23vw,27dvh)}
+
+/* Explicit navigation instead of scrollable lists. */
+body[data-view=screen] .stage-pages {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:1.1dvh;
+  gap:1em;
+  font:750 clamp(14px,1.16vw,23px) var(--font);
+  font-variant-numeric:tabular-nums;
+  color:var(--milk);
+}
+body[data-view=screen] .stage-pages button {
+  border-radius:999px;
+  background:#ffffff12;
+  border:1px solid #ffffff3d;
+  color:var(--milk);
+  font:700 1.55em/1 var(--display);
+  width:2em;
+  height:1.55em;
+  padding:0 0 .06em;
+}
+body[data-view=screen] .stage-pages button:disabled {opacity:.36}
+body[data-view=screen] .stage-pages button:enabled:hover {background:var(--mint);color:#101432}
+body[data-view=screen] #content .screen-controls {
+  position:fixed;
+  inset:auto max(2.2vw,13px) 1.45dvh auto;
+  margin:0;
+  width:fit-content;
+  max-height:none;
+  overflow:visible;
+  border-radius:17px;
+  text-align:start;
+  background:#19152df5;
+  transform-origin:right bottom;
+  border:1px solid #fff3;
+  box-shadow:0 4px 20px #05011755;
+}
+body[data-view=screen] #content .screen-controls[open] {
+  width:min(410px,94vw);
+  box-shadow:0 8px 50px #050117b0;
+}
+body[data-view=screen] #content .screen-controls summary {
+  font:750 clamp(13px,min(1.05vw,1.82dvh),20px)/1.18 var(--font);
+  padding:.73em 1.15em;
+}
+body[data-view=screen] #content .screen-controls .stack {gap:10px}
+body[data-view=screen] #content .screen-controls .stage-directory {display:grid;gap:5px}
+body[data-view=screen] #content .screen-controls .table-line {font-size:clamp(13px,1.15vw,16px)}
+body[data-view=screen] #content .screen-controls button.secondary {
+  min-height:34px;
+  font-size:14px;
+  padding:.5em .92em;
+}
+body[data-view=screen] #content .screen-controls .buttons {margin:0;gap:6px}
+
+/* The player uses the entire display. Timing, transport and the vote remain
+   in view even with a poster, two lines of Arabic or un-timed lyrics. */
+body[data-view=screen] #player.is-projected[open] {
+  background-image:url("/art/night-stage.webp");
+  display:grid;
+  grid-template:100% / 100%;
+  place-items:center;
+  overflow:clip;
+  padding:0;
+}
+body[data-view=screen] #player.is-projected .player-body {
+  width:min(100%,2020px);
+  min-height:0;
+  padding:1.9dvh 3vw;
+  margin:0;
+  justify-content:center;
+  transform-origin:center;
+}
+body[data-view=screen] #player.is-projected h2 {
+  margin-top:1dvh;
+  max-width:92%;
+  font-size:clamp(30px,min(4.9vw,7.4dvh),118px);
+}
+body[data-view=screen] #player.is-projected #player-team {font-size:clamp(15px,min(1.8vw,2.8dvh),34px)}
+body[data-view=screen] #player.is-projected .projection-words {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:32dvh;
+  padding:1.9dvh 0;
+}
+body[data-view=screen] #player.is-projected.has-team-poster .projection-words {
+  padding-inline-end:min(15vw,24dvh);
+}
+body[data-view=screen] #player.is-projected .player-poster {
+  top:42%;
+  transform:translateY(-50%);
+  width:min(14.2vw,23dvh);
+}
+body[data-view=screen] #player.is-projected :is(.projection-lyrics,.lyric-sheet) {
+  width:min(93%,1450px);
+  overflow:visible;
+  max-height:none;
+  padding:2.3dvh 2vw;
+  overflow-wrap:anywhere;
+}
+body[data-view=screen] #player.is-projected #lyric-current {font-size:min(4.3vw,6.35dvh)}
+body[data-view=screen] #player.is-projected #lyric-next {font-size:min(3vw,4.4dvh)}
+body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:min(2.2vw,3.5dvh)}
+body[data-view=screen] #player.is-projected .visualizer {height:6.4dvh}
+body[data-view=screen] #player.is-projected :is(.seek,.transport,.volume,.player-footer) {margin-top:1.25dvh}
+body[data-view=screen] #player.is-projected .projection-mascot {
+  left:2.5vw;
+  bottom:3dvh;
+  top:auto;
+  width:min(18.3vw,28dvh);
+}
+body[data-view=screen] #player.is-projected :is(.transport,.player-footer) button {
+  min-height:clamp(35px,6.2dvh,75px);
+  padding-block:.55em;
+  font-size:clamp(15px,min(1.37vw,2.45dvh),30px);
+}
+body[data-view=screen] #player.is-projected .transport .square {width:3em}
+body[data-view=screen] #player.is-projected :is(.volume,.seek) {font-size:clamp(14px,1.05vw,23px)}
+body[data-view=screen] #player.is-projected .seek {width:min(52%,790px)}
+body[data-view=screen] #player.is-projected .transport {gap:min(1vw,16px)}
+body[data-view=screen] #player.is-projected .stage-pages {margin-top:1dvh}
+
+/* Leave space beside the score, poll or playlist for a full-height DJ. */
+@media(orientation:landscape) and (min-width:901px) {
+  body[data-view=screen] #content > :is(.on-air-question,.listening.with-scene-dj,.podium) {
+    width:min(70.5vw,1440px);
+    margin-inline:min(7.8vw,160px) 0;
+  }
+  body[data-view=screen] #content :is(.scene-dj,.robot-result) {
+    position:absolute;
+    z-index:1;
+    width:min(20vw,34dvh,390px);
+    bottom:-1%;
+    left:max(-24.4%,-29dvh,-340px);
+    pointer-events:none;
+  }
+  /* Before the room fills, the artist hosts the check-in from the left.
+     The larger grid takes back the full stage from the tenth team. */
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) {
+    display:grid;
+    gap:1.9dvh 2vw;
+    grid-template-columns:30% minmax(0,1fr);
+    align-content:center;
+    align-items:center;
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-heading {
+    grid-area:1/1/3/2;
+    flex-direction:column;
+    justify-content:center;
+    gap:1.4dvh;
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-heading h1 {
+    font-size:clamp(27px,min(3.15vw,5.9dvh),78px);
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .headline-dj {
+    width:min(24vw,39dvh);
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-teams {
+    width:100%;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-self:end;
+    margin:0;
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-teams:not(:has(.stage-team-card:nth-child(3))) {
+    grid-template-columns:repeat(auto-fit,minmax(38%,1fr));
+  }
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-team-card strong {font-size:clamp(14px,min(1.38vw,2.35dvh),36px)}
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-dock {align-self:start;width:100%;margin:0}
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .stage-dock .buttons {flex-direction:column}
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .join-sign {gap:1.2vw}
+  body[data-view=screen] #content .stage-board:not(:has(.stage-team-card:nth-child(10))) .link-box output {font-size:clamp(13px,1.06vw,23px)}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) {grid-template-columns:40% minmax(0,1fr);gap:1.8dvh 2vw}
+  body[data-view=screen] #content .lobby-board .stage-empty {
+    margin:0;
+    align-self:end;
+    color:var(--milk);
+    font-size:clamp(15px,min(1.44vw,2.5dvh),34px);
+  }
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .stage-dock {
+    display:grid;
+    justify-content:center;
+    gap:2dvh;
+    padding:3.6dvh 2vw;
+    border-radius:clamp(22px,2.3vw,42px);
+  }
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .join-sign {flex-direction:column;gap:1.8dvh}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .join-sign img {width:min(20vw,30dvh);border-radius:8%}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .link-box {justify-items:center}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .link-box output {font-size:clamp(15px,min(1.6vw,2.7dvh),36px)}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .stage-dock .buttons {flex-direction:row;gap:1vw}
+  body[data-view=screen] #content .stage-board.lobby-board:has(.stage-empty) .stage-dock .buttons button {font-size:clamp(13px,1.16vw,22px)}
+}
+
+/* Short projectors and screen mirroring. The main wall still uses six
+   columns even if the browser straddles the tablet breakpoint. */
+@media (max-height:680px) {
+  body[data-view=screen] {--stage-top:14.6dvh}
+  body[data-view=screen] #content {width:90vw}
+  body[data-view=screen] #content .screen-controls {bottom:1.2dvh}
+  body[data-view=screen] #content .screen-controls summary {padding:.64em 1em}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) .buttons {flex-direction:row;gap:9px}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) {width:100%}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) .buttons button {font-size:14px}
+  body[data-view=screen] #content .stage-dock .link-box {gap:5px}
+  body[data-view=screen] #content .stage-heading p {margin-bottom:0}
+  body[data-view=screen] #content .stage-team-card {border-radius:10px}
+  body[data-view=screen] #content .stage-team-card small {line-height:1.06}
+  body[data-view=screen] #content .wheel-console.surface {gap:7px;padding:12px 14px}
+  body[data-view=screen] #content .wheel-console .wheel-entry {font-size:1.08vw}
+  body[data-view=screen] .reset-dialog .reset-content {padding:16px 20px;font-size:14px}
+  body[data-view=screen] .reset-dialog #reset-heading {font-size:24px}
+  body[data-view=screen] .reset-dialog #reset-settings {margin-top:.6rem;padding:.65rem .8rem}
+  body[data-view=screen] .reset-dialog .reset-actions {margin-top:.85rem}
+}
+@media(max-width:1199px) and (orientation:landscape) {
+  body[data-view=screen] #content {width:90vw}
+  body[data-view=screen] #content .numbered-draw .wheel-entry {font-size:1.12vw}
+  body[data-view=screen] #content .numbered-draw[data-columns="1"] .wheel-entry {font-size:1.65vw}
+  body[data-view=screen] #content .numbered-draw[data-columns="2"] .wheel-entry {font-size:1.4vw}
+}
+@media(max-width:900px) and (orientation:landscape) {
+  body[data-view=screen] #page .topbar {
+    margin:1.2dvh 2.2vw 0;
+    flex-wrap:nowrap;
+    min-height:40px;
+    gap:8px;
+  }
+  body[data-view=screen] #page .brand {width:14vw}
+  body[data-view=screen] #page #stage-mix {width:auto;order:0;margin-left:0}
+  body[data-view=screen] #page .top-actions {width:auto;margin:0 0 0 auto;gap:5px}
+  body[data-view=screen] #page .top-actions .square {min-height:34px;min-width:34px}
+  body[data-view=screen] #page .top-actions .reset-trigger {height:34px;font-size:12px}
+  body[data-view=screen] #mirror {width:min(9vw,12dvh);top:1.2dvh}
+  body[data-view=screen] #content .stage-team-card header {gap:3px}
+  body[data-view=screen] #content .stage-team-card .team-portrait {width:14px}
+  body[data-view=screen] #content .stage-teams .stage-team-card :is(small,strong) {font-size:11px}
+  body[data-view=screen] #content .stage-board:has(.stage-team-card:nth-child(17)) .stage-heading p {font-size:12px}
+  body[data-view=screen] #content .stage-dock .secondary {min-height:25px;padding:.37em .64em}
+  body[data-view=screen] #content .stage-pages {font-size:12px;margin:4px auto}
+  body[data-view=screen] #content .stage-pages button {height:1.3em}
+  body[data-view=screen] #content .stage-board .stage-dock:not(.studio-dock) .buttons {flex-direction:row}
+  body[data-view=screen] #content .stage-board .stage-dock:not(.studio-dock) .buttons button {font-size:12px;padding:.45em .63em}
+  body[data-view=screen] #content .stage-board .stage-dock .join-sign img {width:min(10vw,16dvh)}
+  body[data-view=screen] #content .stage-board .stage-dock .join-sign output {font-size:12px}
+  body[data-view=screen] #content .stage-board .stage-dock .join-sign {gap:8px}
+  body[data-view=screen] #content .numbered-draw {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) var(--wheel-size);
+    gap:2vw;
+    --wheel-size:min(33vw,53dvh);
+    --line-size:clamp(16px,4.2dvh,32px);
+  }
+  body[data-view=screen] #content .numbered-draw .roulette {order:0}
+  body[data-view=screen] #content .numbered-draw .wheel-roster,
+  body[data-view=screen] #content .numbered-draw .buttons,
+  body[data-view=screen] #content .numbered-draw .wheel-track {grid-row:auto}
+  body[data-view=screen] #content .numbered-draw[data-columns="3"] .wheel-roster {grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-view=screen] #content .numbered-draw .wheel-header h1 {font-size:clamp(16px,3vw,22px)}
+  body[data-view=screen] #content .numbered-draw .wheel-console #draw-controls button {font-size:1.55vw}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) {justify-content:space-between;flex-wrap:nowrap}
+  body[data-view=screen] #content .stage-dock .join-sign {flex-direction:row}
+  body[data-view=screen] #content .stage-dock .link-box {justify-items:start}
+  body[data-view=screen] #content .rank-list,
+  body[data-view=screen] #content .playlist {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-view=screen] #content .stage-team-card header {flex-direction:row;align-items:center}
+}
+@media(orientation:portrait) {
+  body[data-view=screen] #content {width:91vw}
+  body[data-view=screen] #content > :is(.listening,.on-air-question,.podium) {width:90vw;padding:2.1dvh 4vw}
+  body[data-view=screen] #content .scene-dj {width:13vw;bottom:auto;top:-7vw;left:-3vw}
+  body[data-view=screen] #content .stage-heading p {font-size:1rem}
+  body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(10)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  body[data-view=screen] #content .stage-dock {width:100%}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) {width:100%;padding:12px}
+  body[data-view=screen] #content .stage-dock .join-sign img {width:14vw}
+  body[data-view=screen] #content .stage-dock .buttons {gap:8px}
+  body[data-view=screen] #content .stage-team-card header {flex-direction:row;align-items:center}
+  body[data-view=screen] #content .wheel-roster {--line-size:min(3.3dvh,45px)}
+  body[data-view=screen] #content .numbered-draw[data-columns="3"] .wheel-roster {grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-view=screen] #content .wheel-entry {font-size:1.73vw}
+  body[data-view=screen] #content .wheel-header h1 {font-size:4vw}
+  body[data-view=screen] #content .wheel-header .eyebrow {margin:0}
+  body[data-view=screen] #content .wheel-console {padding-block:16px;gap:9px}
+  body[data-view=screen] #content .wheel-layout {gap:20px;--wheel-size:min(30dvh,55vw)}
+  body[data-view=screen] #content .wheel-dj {width:11vw}
+  body[data-view=screen] #content .question-head {flex-direction:row;gap:10px}
+  body[data-view=screen] #content .chart-row {grid-template-columns:50% 1fr 8%}
+  body[data-view=screen] #content .rank-list {grid-template-columns:minmax(0,1fr)}
+  body[data-view=screen] #content .rank-list .score-card > div {display:flex;justify-content:space-between;align-items:center}
+  body[data-view=screen] #content .rank-list .score-card .muted {margin:0;white-space:nowrap}
+  body[data-view=screen] #player.is-projected :is(.projection-lyrics,.lyric-sheet) {width:96%;padding:2dvh 3vw}
+  body[data-view=screen] #player.is-projected .projection-mascot {width:min(19.5vw,24dvh)}
+  body[data-view=screen] #player.is-projected .projection-words {min-height:26dvh}
+  body[data-view=screen] #player.is-projected #lyric-current {font-size:5.1vw}
+  body[data-view=screen] #player.is-projected #lyric-next {font-size:4vw}
+  body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:3.2vw}
+  body[data-view=screen] #player.is-projected .transport {width:100%}
+  body[data-view=screen] #player.is-projected .seek {width:90%}
+}
+@media(max-width:699px) and (orientation:portrait) {
+  body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(1)) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  body[data-view=screen] #content .stage-teams .team-portrait {width:22px}
+  body[data-view=screen] #content .stage-teams .stage-team-card {padding:6px 8px;gap:4px}
+  body[data-view=screen] #content .stage-teams .stage-team-card strong {font-size:14px}
+  body[data-view=screen] #content .stage-teams .stage-team-card small {font-size:12px}
+  body[data-view=screen] #content .stage-dock .join-sign {flex-direction:row}
+  body[data-view=screen] #content .stage-dock .link-box {justify-items:start;gap:5px}
+  body[data-view=screen] #content .stage-dock .join-sign img {width:18vw}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) .buttons {width:100%;flex-direction:row;flex-wrap:nowrap}
+  body[data-view=screen] #content .stage-dock:not(.studio-dock) .buttons button {font-size:13px}
+  body[data-view=screen] #content .stage-pages {margin-block:8px}
+  body[data-view=screen] #content .stage-dock .link-box output {font-size:12px}
+  body[data-view=screen] #content .stage-heading h1 {font-size:7vw}
+  body[data-view=screen] #content .stage-heading p {font-size:12px}
+  body[data-view=screen] #content .stage-heading .headline-dj {width:16vw}
+  body[data-view=screen] #content .stage-team-card progress {height:3px}
+  body[data-view=screen] #content .wheel-entry {font-size:2.15vw}
+  body[data-view=screen] #content .wheel-roster {--line-size:min(3.25dvh,30px);--band-gap:2px}
+  body[data-view=screen] #content .wheel-header h1 {font-size:5.8vw}
+  body[data-view=screen] #content .wheel-console {padding:12px}
+  body[data-view=screen] #content .wheel-console #draw-controls button {font-size:12px}
+  body[data-view=screen] #content .wheel-layout {--wheel-size:min(29dvh,58vw)}
+  body[data-view=screen] #content .wheel-entry .team-portrait {width:14px}
+  body[data-view=screen] #content .wheel-dj {width:16vw}
+  body[data-view=screen] #content .bubbles:has(.bubble:nth-child(5)) {grid-template-columns:minmax(0,1fr)}
+  body[data-view=screen] #content .stage-directory .table-line {line-height:1.15}
+  body[data-view=screen] #content .chart-row {font-size:14px}
+  body[data-view=screen] #content .scene-dj {width:18vw;top:-13vw;left:-5vw}
+  body[data-view=screen] #content .rank-list .score-card > div {display:grid;justify-content:start}
+  body[data-view=screen] #content .rank-list .score-card .muted {margin-inline-start:42px}
+  body[data-view=screen] #player.is-projected .projection-mascot {left:1.6vw;bottom:1.6dvh}
+  body[data-view=screen] #player.is-projected .projection-words {min-height:30dvh}
+  body[data-view=screen] #player.is-projected #lyric-current {font-size:6.6vw}
+  body[data-view=screen] #player.is-projected #lyric-next {font-size:5.2vw}
+  body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:4vw}
+}

@@ -1,8 +1,8 @@
 /* Unisson · La Fabrique à tubes */
-@font-face{font-family:Fredoka;src:url('/art/fredoka.woff2') format('woff2');font-weight:300 700;font-display:swap}
-@font-face{font-family:Nunito;src:url('/art/nunito.woff2') format('woff2');font-weight:200 1000;font-display:swap}
+@font-face{font-family:Bricolage;src:url('/art/bricolage.woff2') format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:Manrope;src:url('/art/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:Alexandria;src:url('/art/alexandria.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+200C-200D,U+FB50-FDFF,U+FE70-FEFF}
-:root{color-scheme:dark;--font:Nunito,Alexandria,sans-serif;--display:Fredoka,Alexandria,sans-serif;--milk:#fff9ff;--mint:#87ffde;--pink:#ff80cb;--honey:#ffd56a;--lav:#dfd1fa;--line:#986dca;--purple:#261351;--card:linear-gradient(150deg,#45216bfa,#2a1553fa 50%,#1f0e42fa);--frame:inset 0 2px 0 #ffc6fc42,inset 0 -3px #220842,0 5px 0 #190935,0 10px 32px #07001e78;--marquee:clamp(94px,15.5svh,176px)}
+:root{color-scheme:dark;--font:Manrope,Alexandria,sans-serif;--display:Bricolage,Alexandria,sans-serif;--milk:#fff9ff;--mint:#87ffde;--pink:#ff80cb;--honey:#ffd56a;--lav:#dfd1fa;--line:#986dca;--purple:#261351;--card:linear-gradient(150deg,#45216bfa,#2a1553fa 50%,#1f0e42fa);--frame:inset 0 2px 0 #ffc6fc42,inset 0 -3px #220842,0 5px 0 #190935,0 10px 32px #07001e78;--marquee:clamp(94px,15.5svh,176px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:#110634;font:650 1rem/1.4 var(--font);margin:0;color:var(--milk);overflow-x:hidden}
@@ -15,7 +15,7 @@ button,input,select,textarea{font:inherit;color:inherit;min-width:0}
 input,textarea,select{accent-color:var(--mint)}
 :focus-visible{outline:3px solid var(--honey);outline-offset:4px}
 button{border:0}
-#scenery{position:fixed;inset:0;z-index:-1;background:#13063b url('/art/palace.webp') center/100% 100% no-repeat;pointer-events:none}
+#scenery{position:fixed;inset:0;z-index:-1;background:#13063b url('/art/night-stage.webp') center/cover no-repeat;pointer-events:none}
 #mirror{position:absolute;left:50%;transform:translateX(-50%);width:calc(var(--marquee) * .84);aspect-ratio:1;top:calc(var(--marquee) * .115)}
 .page{min-height:100svh;display:flex;flex-direction:column}
 .topbar,.top-actions,.brand,.buttons,.chips,.question-head,.player-kicker,.transport,.seek,.volume,.join-sign,.stage-dock,.table-line{display:flex;align-items:center;gap:.7rem}
@@ -47,7 +47,7 @@ button:disabled{cursor:default;filter:saturate(.45);opacity:.61}
 .eyebrow,.on-air{display:inline-block;margin-bottom:10px;color:var(--honey);font:900 clamp(.85rem,1.18vw,1.36rem)/1.28 var(--font);letter-spacing:.065em;text-transform:uppercase;overflow-wrap:anywhere}
 .lede,.stage-heading p{font-size:clamp(1.13rem,1.48vw,1.8rem);line-height:1.42;color:#f0e6ff;margin:1em auto 0;max-width:41ch;text-wrap:pretty;overflow-wrap:anywhere}
 .muted,small{color:var(--lav)}
-.stack,.stack label:not(.portrait-choice,.band-poster-permission),.studio-details[open],.version-list,.rank-list{display:grid;text-align:start;gap:14px;min-width:0}
+.stack,.stack label:not(.portrait-choice,.band-poster-permission),.version-list,.rank-list{display:grid;text-align:start;gap:14px;min-width:0}
 .stack{margin-top:19px}
 .stack label:not(.portrait-choice,.band-poster-permission){gap:6px;font-weight:850}
 .stack>.buttons{margin-top:.35em}
@@ -249,8 +249,7 @@ output{font-size:clamp(.88rem,1.25vw,1.6rem);overflow-wrap:anywhere;font-weight:
 #join-form .portrait-choice input:checked + .portrait-card{background:var(--mint);border-color:white;box-shadow:0 0 0 2px var(--mint)}
 #join-form .portrait-choice input:checked + .portrait-card:after{content:'✓';position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;background:var(--mint);color:#1a1037;font-weight:1000;border-radius:50%;width:20px;height:20px}
 #join-form .band-poster summary{font-size:1rem}
-.studio-details,.band-poster{margin-top:1.3rem}
-.studio-details summary{font:600 1.2rem var(--display);color:var(--mint)}
+.band-poster{margin-top:1.3rem}
 #write-form{margin-top:0}
 #generate-form h2,.version-card strong{font:600 1.4rem var(--display)}
 .release-header{display:flex;align-items:center;gap:1.4rem;text-align:start}
@@ -373,7 +372,6 @@ output{font-size:clamp(.88rem,1.25vw,1.6rem);overflow-wrap:anywhere;font-weight:
 .version-card button{font-size:.95rem}
 }
 @media(orientation:portrait){
-#scenery{background-image:url('/art/palace-mobile.webp')}
 #mirror{top:5svh;width:clamp(60px,10.5svh,130px)}
 .topbar{margin-top:4svh}
 [data-view=team] .content{padding-top:10svh}
@@ -389,7 +387,6 @@ output{font-size:clamp(.88rem,1.25vw,1.6rem);overflow-wrap:anywhere;font-weight:
 [data-view=screen] #stage-mix{width:auto;margin-left:auto}
 [data-view=screen] .topbar .stage-audio-volume input[type=range]{width:32px}
 .stage-audio{zoom:.84}
-#scenery{background-image:url('/art/palace-mobile.webp')}
 #mirror{width:17vw;top:5vh}
 [data-view=screen] #mirror,[data-view=control] #mirror{display:none}
 [data-view=team] .network,[data-view=control] .network{font-size:.7rem}
