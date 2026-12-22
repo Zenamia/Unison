@@ -1,0 +1,49 @@
+.mirror-orbit {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+.mirror-orbit > canvas {
+  display: block;
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}
+.mirror-orbit > .mirror-ball {
+  width: 180%;
+  aspect-ratio: 1;
+  height: auto;
+  left: -40%;
+  top: -40%;
+}
+.mirror-orbit > .mirror-chain {
+  width: 5%;
+  left: 47.5%;
+  bottom: 102%;
+  height: 100vmax;
+}
+/* Short, landscape phones still need space for the top edge of the panel. */
+@media (max-width:699px) and (orientation:landscape) {
+  body[data-view="team"] #mirror {
+    width: min(15vw, 15svh);
+    top: 3svh;
+  }
+}
+/* The lobby title moves up on the six-column board. */
+@media (min-width:901px) and (orientation:landscape) {
+  body[data-view="screen"]:has(.stage-team-card:nth-child(17)) #mirror {
+    width: calc(var(--marquee) * .69);
+  }
+}
+/* When the host controls wrap, keep a small sphere in the upper row. */
+@media (max-width:699px) {
+  body[data-view="screen"] #mirror {
+    display: block;
+    width: clamp(30px, 11.75vw, 56px);
+    top: max(8px, 3.35svh);
+  }
+}

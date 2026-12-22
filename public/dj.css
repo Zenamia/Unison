@@ -1,0 +1,40 @@
+/* Full-resolution transparent stills. The one-time entrance is handled
+   independently of player state so pausing a song never changes the DJ. */
+.robot-character {
+  display:block;
+  aspect-ratio:1;
+  pointer-events:none;
+}
+.robot-character > .robot-sprite {
+  display:block;
+  width:100%;
+  height:100%;
+  background:transparent url("/art/dj-leap.webp") center / contain no-repeat;
+}
+.robot-character:is(.dj-desk,.projection-mascot) > .robot-sprite {
+  background-image:url("/art/dj-desk.webp");
+}
+.robot-character:is(.dj-peek,.robot-pop) > .robot-sprite {
+  background-image:url("/art/dj-peek.webp");
+}
+/* Keep silhouettes clean, including on the sleeve, in the player and in the poll. */
+body[data-view] :is(.scene-dj,.home-art.fabrique-host,.robot-character,.robot-sprite) {
+  filter:none;
+  animation:none;
+}
+body[data-view="team"] .rate-dialog .robot-pop {
+  position:relative;
+  z-index:2;
+  margin-top:0;
+  margin-bottom:clamp(-15.7px,-2.4vmin,-7.7px);
+  overflow:hidden;
+}
+body[data-view="team"] .rate-dialog .rate-panel {
+  position:relative;
+  z-index:1;
+}
+@media (max-height:610px) {
+  body[data-view="team"] .rate-dialog .robot-pop {
+    margin-bottom:clamp(-10.5px,-1.75vmin,-6px);
+  }
+}

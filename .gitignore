@@ -1,0 +1,28 @@
+node_modules/
+.env
+.env.*
+.vercel/
+.live/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+# Licensed event media are included separately in the authorized Vercel build.
+public/loops/*.mp4
+public/live-sfx/*.mp3
+# Retired themes kept in the working directory for reference only.
+public/live.css
+public/unisson.css
+public/fabrique.css
+public/showtime.css
+public/art/barlow*
+public/art/dj-mascot.webp
+public/art/fabrique-stage.webp
+public/art/fabrique-tablet.webp
+public/art/logo.webp
+public/art/portraits-*
+public/art/record-*
+public/art/robot-dj-sprites.webp
+public/art/stage.webp
+public/art/tablet.webp
+public/art/trophy.webp

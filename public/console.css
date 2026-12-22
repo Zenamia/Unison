@@ -1,0 +1,195 @@
+/* Unisson • the amplifier and pad surfaces use the same raster artwork as
+   the prototype. Preserve the fasteners and the rims at every aspect ratio. */
+:root {
+  --cabinet: url("/art/console-cabinet.webp");
+  --violet-key: url("/art/console-violet.webp");
+  --mint-key: url("/art/console-mint.webp");
+  --gold-key: url("/art/console-gold.webp");
+  --midnight-key: url("/art/console-midnight.webp");
+  --grille: url("/art/console-mesh.webp");
+}
+body :is(.surface,.rate-panel,.player:not(.is-projected),.stage-dock:not(.studio-dock),.reset-dialog,.projection-lyrics,.lyric-sheet) {
+  --rim: clamp(27px,3.15vw,50px);
+  --bleed: calc(var(--rim) * -.31);
+  border-color:transparent;
+  border-radius:calc(var(--rim)*.57);
+  background:#110622;
+  box-shadow:0 10px 28px #06001ba6;
+  isolation:isolate;
+}
+:is(.projection-lyrics,.lyric-sheet) {position:relative}
+body :is(.surface,.rate-panel,.player:not(.is-projected),.stage-dock:not(.studio-dock),.reset-dialog,.projection-lyrics)::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:var(--bleed);
+  border-image:var(--cabinet) 96 fill / var(--rim) stretch;
+  clip-path:inset(0 round calc(var(--rim) * .63));
+}
+body :is(.player:not(.is-projected),.reset-dialog) {--bleed:0px;--rim:27px}
+body .stage-dock:not(.studio-dock) {--rim:clamp(22px,2.1vw,33px);--bleed:calc(var(--rim) * -.45)}
+body .regie-grid .surface {--rim:28px;--bleed:-6px}
+body .rate-panel {--rim:clamp(23px,3vw,33px);--bleed:-6px}
+body .access {--rim:clamp(28px,3vw,39px);--bleed:-4px}
+body .projection-lyrics {--rim:clamp(23px,2.5vw,39px)}
+@media(max-width:700px) {
+  body :is(.surface,.rate-panel,.stage-dock:not(.studio-dock),.projection-lyrics,.lyric-sheet) {
+    --rim:21px;
+    --bleed:-6px;
+  }
+}
+body :is(.primary,.secondary,.square,.score-button,.score-button[aria-pressed=true],.choice,.reset-trigger,.reset-actions button,.reveal,.timer,.bubble,.band-poster summary) {
+  --face:var(--violet-key);
+  position:relative;
+  isolation:isolate;
+  background:transparent;
+  border-color:transparent;
+  border-radius:999px;
+  box-shadow:0 4px 8px #0600178c;
+  text-shadow:0 2px 2px #1c05337a;
+}
+/* Use three pieces of the same studio rendering for each key. The
+   end caps keep their bevels when words wrap or the script changes. */
+body :is(.primary,.secondary,.square,.score-button,.choice,.reset-trigger,.reset-actions button,.reveal,.timer,.bubble)::before,
+body .band-poster summary::after {
+  position:absolute;
+  content:"";
+  inset:-1px;
+  z-index:-1;
+  pointer-events:none;
+  border-image:var(--face) 0 155 fill / 0 min(1.8em,46%) stretch;
+  clip-path:inset(0 round 999px);
+}
+body :is(.square,.reset-trigger,.band-poster summary,.screen-controls .secondary) {--face:var(--midnight-key)}
+body :is(.choice,.phrase-ideas button,.band-poster summary) {padding-inline:max(1.35em,20px)}
+body :is(.choice,.phrase-ideas button,.band-poster summary,.bubble,.reveal){border-radius:1.65em}
+body :is(.choice,.phrase-ideas button,.bubble,.reveal)::before,body .band-poster summary::after {
+  border-image-slice:100 155 100 fill;
+  border-image-width:min(1.16em,43%) min(1.8em,46%);
+  clip-path:inset(0 round 1.65em);
+}
+body .version-card button:disabled::before {
+  position:static;
+  content:"✓";
+  border-image:none;
+  clip-path:none;
+  z-index:auto;
+}
+body :is(.primary,.score-button[aria-pressed=true],.reveal) {
+  --face:var(--mint-key);
+  color:#112343;
+  text-shadow:0 1px #e1fffa8a;
+  box-shadow:0 4px 8px #05001990,0 0 16px #50f5cc40;
+}
+body :is(.timer,.reset-actions .reset-confirm,.bubble.winner,.bubble.drawing) {
+  --face:var(--gold-key);
+  color:#321035;
+  text-shadow:0 1px #fff4d97a;
+}
+body .timer.urgent {
+  --face:var(--violet-key);
+  color:#fff;
+  text-shadow:0 1px 2px #21051b;
+  box-shadow:0 0 15px #ff638c,0 0 2px 2px #ff6181;
+}
+body .version-card button:disabled {border-image:none;box-shadow:none;color:var(--mint);text-shadow:none}
+body .score-button {padding-bottom:4px}
+body .score-button[aria-pressed=true] {box-shadow:0 0 16px #4af3caab,0 0 0 2px #b9ffef}
+body :is(.stage-team-card,.tile,.score-card,.version-card,.chip,.network,.team-identity,.stage-audio) {
+  background:#180c2e;
+  border-color:transparent;
+  border-image:var(--grille) 56 61 55 fill / 13px 15px stretch;
+  border-radius:13px;
+  text-shadow:0 2px 3px #09031b;
+  box-shadow:0 4px 8px #09041e8a;
+}
+body :is(.chip,.network,.team-identity,.stage-audio) {
+  border-image-width:8px 10px;
+  border-radius:8px;
+}
+body .stage-audio-toggle {text-shadow:none}
+body :is(.chip.assigned,.network:not(.down)) {color:#abffe6}
+body :is(.tile.active,.version-card:has(button:disabled)) {
+  box-shadow:0 0 0 2px #81fdda,0 0 12px #2af4c939;
+}
+body .score-card:first-child {
+  box-shadow:0 0 0 2px #ffcf70,0 0 17px #ffbe5f4a;
+}
+body .stack :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
+  border-radius:10px;
+  background:#1b1036;
+  border-color:#855ba9;
+  box-shadow:inset 0 3px 6px #080517c7,0 1px 1px #c797ff61;
+}
+
+/* The full screen DJ is only used in projection. In a tablet preview
+   the picture is part of the transport rather than the backdrop. */
+.player:not(.is-projected) .projection-mascot {display:none}
+.player:not(.is-projected) .show-disc img {width:min(42vw,22svh)}
+body .player:not(.is-projected) {padding:23px}
+body :is(.player:not(.is-projected),.reset-dialog,.lyric-sheet) {
+  border-image:var(--cabinet) 96 fill / var(--rim) stretch;
+}
+body :is(.player:not(.is-projected),.reset-dialog)::before {content:none}
+body .lyric-sheet {--rim:22px}
+
+/* Let only the unlit middle of the room adapt to the viewport.
+   The woofers and the stage lights keep the artwork's pixel ratio. */
+@media (orientation:landscape) and (min-width:700px) {
+  body:not([data-view=control]) #scenery {
+    background:#13063b;
+    border-image:url("/art/palace.webp") 0 326 fill / 0 34.644vh stretch;
+  }
+}
+@media (orientation:portrait) {
+  body:not([data-view=control]) #scenery {
+    background:#13063b;
+    border-image:url("/art/palace-mobile.webp") 420 0 670 fill / 44.634vw 0 71.201vw stretch;
+  }
+}
+/* The equalizer draws each of its 31 moving lamps from the meter above the cabinet. */
+body .visualizer i {
+  background-image:url("/art/console-levels.webp");
+  background-size:3100% 100%;
+  border-radius:3px;
+  mix-blend-mode:screen;
+}
+body .screen-controls {
+  border-color:transparent;
+  background:#13092e;
+  border-radius:12px;
+  border-image:var(--grille) 52 60 51 fill / 13px stretch;
+}
+body .screen-controls[open] {border-image:none; border-color:#553278}
+@media (max-width:699px) {
+  body .screen-controls {
+    position:relative;
+    inset:auto;
+    width:fit-content;
+    max-width:100%;
+    margin:24px auto 0;
+  }
+}
+
+/* A stationary illuminated platter surrounds the moving record.
+   The cqi-based number labels continue to scale with the playable area. */
+body .roulette {
+  background:#130b1f url('/art/console-vinyl.webp') center / cover no-repeat;
+  box-shadow:0 5px 0 #39152e,0 11px 19px #07022099,0 0 32px #ff59bb57;
+}
+body .roulette .wheel {inset:5.6%;border-color:#180e30}
+body .wheel::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:url('/art/console-vinyl.webp') center / 117% no-repeat;
+  mix-blend-mode:screen;
+  opacity:.72;
+  pointer-events:none;
+}
+body .wheel-center {
+  background:#16062b url('/art/console-vinyl.webp') center / 118% no-repeat;
+  border-color:#ffd592;
+}
+body .wheel-pointer {background:var(--gold-key) center / 100% 100%}

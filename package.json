@@ -1,0 +1,19 @@
+{
+  "name": "unisson-game",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@vercel/functions": "4.0.7",
+    "@vercel/oidc": "^6.0.7"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:roulette": "node test/roulette.cjs 1280x720 1920x1080 1024x768"
+  }
+}

@@ -1,0 +1,128 @@
+.projection-video,.projection-shade,.projection-mascot,.projection-full,.projection-words { display: none; }
+.projection-tools { display: flex; gap: 10px; }
+body[data-view="screen"] .player.is-projected {
+  animation: broadcast-enter .38s ease-out both;
+  --text: #fff8ff;
+  --muted: #f7dcfb;
+  --ice: #9ef7df;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--text);
+  background: #130821 url("/art/palace.webp") center / cover no-repeat;
+}
+@keyframes broadcast-enter { from { opacity: 0; } to { opacity: 1; } }
+.is-projected :is(.projection-video,.projection-shade) {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.is-projected .projection-shade {
+  background: linear-gradient(180deg,#180626d9,#1806269e 35%,#10041f9c 68%,#10041fea),
+              radial-gradient(ellipse at 50% 48%,#14051bd6 5%,#14051b6e 48%,transparent 85%);
+}
+.is-projected .projection-tools .projection-full { display: inline-flex; }
+.is-projected .player-body {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1560px);
+  margin: auto;
+  padding: clamp(15px,3vw,46px);
+}
+.is-projected .show-disc { display: none; }
+.is-projected h2 {
+  font-size: clamp(1.8rem,6vw,5.5rem);
+  width: fit-content;
+  max-width: 100%;
+  margin: clamp(11px,3vh,42px) auto 0;
+  text-shadow: 0 2px 6px #10021d;
+}
+.is-projected #player-team {
+  color: #a2ffe6;
+  font-weight: 900;
+  font-size: clamp(.95rem,1.9vw,1.5rem);
+}
+.is-projected .on-air { color: #a2ffe6; }
+.is-projected .projection-words {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: clamp(12px,3vh,32px) 0;
+}
+.projection-lyrics,.lyric-sheet {
+  color: #fff6ff;
+  width: min(88%,1100px);
+  background: #1b083fb8;
+  border: 1px solid #bd87eb88;
+  border-radius: clamp(18px,2.5vw,32px);
+  padding: clamp(12px,3vw,40px);
+  box-shadow: 0 0 35px #15062881,inset 0 0 22px #a564ff22;
+}
+.is-projected #lyric-current {
+  color: #a3ffdb;
+  font: 700 clamp(1.5rem,4.4vw,4.25rem)/1.12 var(--display);
+  min-height: 1.12em;
+  text-shadow: 0 4px 10px #060012;
+}
+.is-projected #lyric-next {
+  color: #ffeaff;
+  font-size: clamp(1.04rem,3vw,2.5rem);
+  min-height: 1.1em;
+  font-weight: 850;
+}
+.lyric-sheet { max-height: 30vh; overflow: auto; scrollbar-color: #d199fe #28122f; }
+.is-projected .lyric-sheet p {
+  color: #fff9ff;
+  font: 650 clamp(1.05rem,2.1vw,2rem)/1.22 var(--display);
+  margin-block: .26em;
+  overflow-wrap: anywhere;
+}
+.is-projected .projection-mascot {
+  display: block;
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  width: clamp(90px,19vw,280px);
+  height: auto;
+  left: clamp(7px,2.7vw,45px);
+  bottom: clamp(6px,5vh,50px);
+  filter: drop-shadow(0 8px 15px #190323);
+  transform-origin: center bottom;
+}
+.is-projected .visualizer { height: clamp(16px,7vh,70px); width: min(56%,610px); margin: 0 auto; }
+.is-projected :is(.seek,.transport,.volume,.player-footer) { width: min(100%,650px); margin-inline: auto; }
+.is-projected .seek { color: #fff; }
+@media (max-width: 800px), (max-height: 540px) {
+  .is-projected .projection-mascot { width: clamp(54px,13vw,118px); top: 10px; left: 12%; bottom: auto; }
+  .is-projected .projection-words { min-height: 95px; }
+}
+.is-projected :is(#lyric-current,#lyric-next,.lyric-sheet p):dir(rtl){font-family:Alexandria,sans-serif;line-height:1.55;letter-spacing:0}
+.is-projected .projection-mascot{width:min(18vw,31svh);z-index:2}
+@media(max-width:800px){.is-projected .projection-mascot{width:min(65px,11vw);top:65px;left:5px}}
+@media(min-width:900px){
+.is-projected .player-body{padding:2.8svh 3vw}
+.is-projected h2{font-size:min(5.5vw,8.5svh);margin-top:1svh}
+.is-projected .projection-words{padding-block:1.6svh}
+.is-projected :is(.projection-lyrics,.lyric-sheet){padding:min(2.5vw,2.4svh)}
+.is-projected #lyric-current{font-size:min(4.1vw,6.4svh)}
+.is-projected #lyric-next{font-size:min(2.8vw,4.7svh)}
+.is-projected #player-title:dir(rtl){line-height:1.32}
+.is-projected :is(.seek,.transport,.volume,.player-footer){margin-top:1.3svh}
+}

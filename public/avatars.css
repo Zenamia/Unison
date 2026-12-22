@@ -1,0 +1,140 @@
+.team-portrait {
+  --portrait-x: 0%;
+  --portrait-y: 0%;
+  display: inline-block;
+  width: var(--portrait-size, 48px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 27%;
+  border: 1px solid #ffffff35;
+  background: #251735 var(--portrait-sheet) var(--portrait-x) var(--portrait-y) / 300% 200% no-repeat;
+  box-shadow: 0 2px 7px #05040a80;
+  vertical-align: middle;
+}
+.team-portrait[data-sheet="0"] { --portrait-sheet: url("/art/collectif-0.webp"); }
+.team-portrait[data-sheet="1"] { --portrait-sheet: url("/art/collectif-1.webp"); }
+.team-portrait[data-sheet="2"] { --portrait-sheet: url("/art/collectif-2.webp"); }
+.team-portrait[data-sheet="3"] { --portrait-sheet: url("/art/collectif-3.webp"); }
+.team-portrait[data-sheet="4"] { --portrait-sheet: url("/art/collectif-4.webp"); }
+.team-portrait[data-col="1"] { --portrait-x: 50%; }
+.team-portrait[data-col="2"] { --portrait-x: 100%; }
+.team-portrait[data-row="1"] { --portrait-y: 100%; }
+
+.stage-team-card .team-portrait { --portrait-size: clamp(25px, 2.78vw, 44px); }
+.playlist .team-portrait, .rank-team .team-portrait, .tile .team-portrait { --portrait-size: 48px; }
+
+#join-form .avatar-picker {
+  padding: 0;
+  min-width: 0;
+  border: 1px solid #ac88d43f;
+  border-radius: 19px;
+  background: #100c20b8;
+}
+.avatar-picker legend {
+  margin: 0 11px;
+  padding: 0 6px;
+  color: #f3eafe;
+  font-size: .98rem;
+}
+.avatar-picker legend span {
+  margin-left: 7px;
+  color: #9ff9da;
+  font-size: .77rem;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  padding: 10px;
+  gap: 7px;
+  max-height: clamp(226px, 37svh, 332px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #8c71aa #21152b;
+}
+#join-form .portrait-choice {
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+  animation: portrait-in .4s cubic-bezier(.22,.8,.26,1.15) both;
+}
+#join-form .portrait-choice:nth-child(5n + 2) { animation-delay: .035s; }
+#join-form .portrait-choice:nth-child(5n + 3) { animation-delay: .07s; }
+#join-form .portrait-choice:nth-child(5n + 4) { animation-delay: .105s; }
+#join-form .portrait-choice:nth-child(5n + 5) { animation-delay: .14s; }
+@keyframes portrait-in {
+  from { opacity: 0; transform: translateY(9px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#join-form .portrait-choice input {
+  appearance: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  clip-path: inset(50%);
+}
+.portrait-card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: center;
+  height: 100%;
+  padding: 4px;
+  border: 1px solid #bda9e230;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #3a284e, #22172e);
+  color: #e9ddf0;
+  transition: transform 220ms cubic-bezier(.2,.85,.22,1.35), border-color 180ms, box-shadow 180ms, color 180ms;
+}
+.portrait-card .team-portrait {
+  --portrait-size: 100%;
+  border-radius: 10px;
+  box-shadow: none;
+  border: 0;
+}
+.portrait-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(.64rem, 1.8vw, .75rem);
+  line-height: 1.22;
+}
+.portrait-choice input:checked + .portrait-card {
+  border-color: #8df5d2;
+  background: linear-gradient(145deg, #4c7790, #2d4752);
+  box-shadow: 0 0 15px #86fdc639, inset 0 0 0 1px #bcffe873;
+  color: #f3fff8;
+  transform: translateY(-2px);
+}
+.portrait-choice input:focus-visible + .portrait-card {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover:hover) {
+  .portrait-choice:hover .portrait-card { transform: translateY(-2px) scale(1.025); border-color: #dfc0ff; }
+}
+@media (max-width: 550px) {
+  .portrait-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #join-form .portrait-choice { animation: none; }
+  .portrait-card { transition: none; }
+}
+
+/* Five collections of six artists. Keep every face in view on a tablet. */
+@media(min-width:700px){
+  #join-form .avatar-picker .portrait-grid {
+    grid-template-columns:repeat(6,minmax(0,clamp(53px,7.5svh,70px)));
+    max-height:none;
+    padding:7px;
+    gap:5px;
+    justify-content:space-around;
+  }
+  #join-form .avatar-picker .portrait-card {padding:2px}
+}
