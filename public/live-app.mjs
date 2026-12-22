@@ -1,9 +1,10 @@
+import {djLine,launchScreen,soundShow,mission,livePad,scoreMood,ceremony} from "./encore.mjs";
 import {avatarPicker,avatarPortrait} from "./avatars.mjs";
 import {setupAmbience} from "./ambience.mjs";
 import {posterPanel,mountPosterPanel,savePendingPoster,showTeamPoster,hideTeamPoster} from "./poster.mjs";
 import { languages, maxTeams, maxMembers, maxParticipants, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
 
-import {startProjection,updateProjection,playProjection,pauseProjection,endProjection} from "./projection.mjs";
+import {pumpBass,pulseAudience,startProjection,updateProjection,playProjection,pauseProjection,endProjection} from "./projection.mjs";
 
 import {setupReset} from "./reset.mjs";
 import {mountDisco} from "./disco.mjs";
@@ -56,7 +57,7 @@ const button = (label,action,{kind="primary",team="",value="",disabled=false}={}
 const findTeam = id => state.teams.find(team=>team.id===id);
 const teamActive = () => state.teams.filter(team=>!team.released);
 const waitingTeams = () => teamActive().filter(team=>!team.assigned);
-const statusOf = team => ({waiting:"En attente",assigned:"Contraintes tirées",writing:"Écriture",draft:"Paroles à valider",generating:"En génération",done:"Morceau prêt",error:"À vérifier"})[team.work] || "En attente";
+const statusOf = team => team.queued?"Demande enregistrée":({waiting:"En attente",assigned:"Contraintes tirées",writing:"Écriture",draft:"Paroles à valider",generating:"En génération",done:"Morceau prêt",error:"À vérifier"})[team.work] || "En attente";
 const shortTime = n => {const t = Math.floor(n||0);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
 function setText(node,value){
   if(node.textContent!==value)node.textContent=value;
@@ -104,7 +105,7 @@ function stageHeader(title,description,pose="idle"){
 }
 function leadPlayer(){
   const surface=el.querySelector("section.surface");
-  if(!surface||surface.querySelector(".robot-character")||surface.classList.contains("song-ready")||
+  if(!surface||surface.querySelector(".robot-character,.guest-dj")||surface.classList.contains("song-ready")||
      (view==="screen"&&surface.querySelector(".roulette")))return;
   const pose=({lobby:"appear",question:"idle",reveal:"cheer",studio:"idle",show:"dance",ranking:"cheer"})[state.phase]??"idle";
   const wrapper=document.createElement("div");
@@ -254,11 +255,11 @@ function stageQuestion(){
   const target=findTeam(round.team);
   const label="Question "+(round.index+1)+" sur "+questions.length+" · "+target.name;
   const revealing=state.phase==="reveal";
-  return '<section class="surface on-air-question"><p class="eyebrow">'+safe(label)+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+(!revealing?readyNode():robot("cheer","robot-result"))+'</div>'+
+  return '<section class="surface on-air-question"><p class="eyebrow">'+safe(label)+'</p><div class="question-head"><h1>'+safe(round.title)+'</h1>'+(!revealing?readyNode():djLine(round))+'</div>'+
     (!revealing?timerBar():"")+
     (!revealing&&round.key==="phrase"?'<p class="phrase-guide">Sur vos tablettes, choisissez ou écrivez une phrase. Une réponse sera tirée au sort.</p>':"")+
     '<div id="visual-votes" class="'+(round.options?"chart":"bubbles")+'"></div><div id="winning-choice" hidden></div>'+
-    '<div class="buttons">'+(revealing?button(round.index===questions.length-1?"Valider et continuer":"Question suivante","next",{disabled:!round.options}):'<p class="muted" id="vote-progress"></p>')+'</div></section>';
+    '<div class="buttons">'+(revealing?button(round.index===questions.length-1?"Valider et continuer":"Question suivante","next",{disabled:!round.options}):'<p class="muted" id="vote-progress"></p><button class="primary" data-action="closeQuestion" id="all-in" hidden>Révéler le résultat</button>')+'</div></section>';
 }
 function syncPhrases(chart,messages){
   // One bubble per phrase. Duplicate submissions still count in the server draw.
@@ -331,12 +332,14 @@ function updateVisualVotes(){
   const progress=$("vote-progress");
   if(progress){
     const voters=teamActive().filter(team=>team.id!==round.team).length;
+    $("all-in").hidden=round.total<voters||voters===0;
     setText(progress,round.total+" réponse"+(round.total===1?"":"s")+" sur "+voters+" équipe"+(voters===1?"":"s"));
   }
 }
 function ranking(){
   const rows=state.ranking||[];
-  return '<section class="surface podium"><p class="eyebrow">Palmarès</p><h1>Le vote de la salle</h1><div class="rank-list">'+(rows.length?rows.map((row,i)=>'<article class="score-card"><strong>'+(row.average===null?"—":i+1)+'</strong><div><strong class="rank-team">'+avatarPortrait(row.avatar)+safe(row.name)+'</strong><p class="muted">'+row.count+' vote'+(row.count===1?"":"s")+'</p></div><strong class="rank-value">'+(row.average===null?"—":row.average+" / 10")+'</strong></article>').join(""):"<p>Aucun morceau classé.</p>")+'</div>'+(hostView?'<div class="buttons">'+button("Revenir à la playlist","reopenShow",{kind:"secondary"})+'</div>':"")+'</section>';
+  const scores=[...new Set(rows.map(t=>t.average))];
+  return '<section class="surface podium"><p class="eyebrow">Palmarès</p><h1>Le vote de la salle</h1><div class="rank-list">'+(rows.length?rows.map((row,i)=>'<article class="score-card"><strong>'+(row.average===null?"—":scores.indexOf(row.average)+1)+'</strong><div><strong class="rank-team">'+avatarPortrait(row.avatar)+safe(row.name)+'</strong><p class="muted">'+row.count+' vote'+(row.count===1?"":"s")+'</p></div><strong class="rank-value">'+(row.average===null?"—":row.average+" / 10")+'</strong></article>').join(""):"<p>Aucun morceau classé.</p>")+'</div>'+(hostView?'<div class="buttons">'+button("Revenir à la playlist","reopenShow",{kind:"secondary"})+'</div>':"")+'</section>';
 }
 function show(){
   const songs=teamActive().filter(team=>team.tracks);
@@ -344,13 +347,15 @@ function show(){
   const row=state.ranking?.find(t=>t.id===state.target);
   const status=state.phase==="rating"?-1:state.phase==="rated"?1:0;
   return '<section class="surface listening"><p class="eyebrow">Place aux chansons</p><div class="question-head"><h1>'+(status===-1?"À vous de voter":status===1?"Vote terminé":"La playlist du live")+'</h1>'+'</div>'+(target?'<p class="lede">'+safe(target.name)+'</p>':"")+
-    (status===-1?'<div class="rating-meter"><strong id="rating-tally">'+(row?.count||0)+'</strong><span>votes reçus</span>'+robot("dance","robot-tally")+'</div>':"")+
+    (status===-1?'<div class="rating-meter"><strong id="rating-tally">'+(row?.count||0)+'</strong><span>votes sur '+Math.max(0,teamActive().length-1)+'</span>'+robot("dance","robot-tally")+'</div>':"")+
     '<div class="playlist buttons">'+songs.map(team=>'<button class="tile '+(team.id===state.target?"active":"")+'" data-action="play" data-team="'+team.id+'" '+(status===-1?"disabled":"")+'>'+avatarPortrait(team.avatar)+ '<div><strong>'+safe(team.name)+'</strong><small>'+safe(team.title||"Écouter")+(team.heard?" · déjà lancée":"")+'</small></div></button>').join("")+'</div>'+
-    '<div class="buttons">'+(status===-1?button("Clore le vote","closeVote",{kind:"secondary"}):button("Ouvrir le vote","vote",{disabled:!target||state.ratingTargetDone||status===1})+button("Afficher le palmarès","ranking",{kind:"secondary"}))+'</div></section>';
+    '<div class="buttons">'+(status===-1?button("Clore le vote","closeVote",{kind:"secondary"}):button("Ouvrir le vote","vote",{disabled:!target||state.ratingTargetDone||status===1})+button("Unisson Music Awards","awards",{kind:"secondary"}))+'</div></section>';
 }
 function screen(){
   switch(state.phase){
-    case "closed":return intro(true);
+    case "closed":return launchScreen(button);
+    case "soundcheck":return soundShow(true,button);
+    case "awards":return ceremony(state,true,button);
     case "lobby":return lobby();
     case "spotlight":return drawBoard(findTeam(state.round.team));
     case "question":case "reveal":return stageQuestion();
@@ -397,11 +402,11 @@ function syncPhraseField(input){
 function voteQuestion(me){
   const round=state.round;
   const target=findTeam(round.team);
+  if(target.id===me.id&&state.phase==="question")return mission(me,round,readyNode());
   if(state.phase==="reveal"){
     const choice=round.options?.find(option=>option.id===round.winner)?.label??round.winner;
     return '<section class="surface wait compact"><p class="eyebrow">'+safe("Question "+(round.index+1)+" sur "+questions.length)+'</p><h1>'+safe(target.name)+'</h1><p class="reveal">'+safe(choice)+'</p><p class="lede">Le grand écran lance la suite.</p></section>';
   }
-  if (target.id===me.id) return '<section class="surface wait compact"><p class="eyebrow">Vous êtes à l’affiche</p><div class="question-head"><h1>Le public décide.</h1>'+readyNode()+'</div>'+timerBar()+'<p class="lede">'+safe(round.title)+'</p></section>';
   const votes = round.mine
     ? '<p class="reveal">Vote reçu</p>'+(round.key==="phrase"?'<p class="lede" dir="auto">'+safe(round.mine)+'</p>':"")
     : round.options
@@ -445,16 +450,14 @@ function studio(me){
       '<div class="tape" aria-hidden="true">'+Array.from({length:9},()=>"<i></i>").join("")+'</div></section>';
   }
   if(me.work==="done"){
-    const versions=me.versions.map((version,i)=>{
-      const label=version.lyricsCheck==="checked"?"Paroles concordantes":"Paroles à vérifier";
-      return '<article class="version-card"><div><strong>Version '+(i+1)+'</strong><small>'+label+'</small></div><div class="buttons">'+
-        button("Écouter · "+shortTime(Math.min(SHOW_SECONDS,version.duration)),"preview",{kind:"secondary",value:version.index})+
-        button(me.selected===version.index?"Version choisie":"Choisir",{value:version.index,disabled:me.selected===version.index})+'</div></article>';
-    }).join("");
-    const release='<div class="release-cover">'+robot("idle","release-robot dj-desk")+'</div>';
-    const attribution='<div class="release-title"><p class="eyebrow">'+safe(me.name)+'</p><h1>'+safe(me.title||"Votre chanson")+'</h1>'+choicesFor(me)+'</div>';
-    return '<section class="surface wait compact song-ready"><div class="release-header">'+release+attribution+'</div><p class="lede">Quelle version passe sur scène ?</p><div class="version-list">'+versions+'</div><div class="buttons">'+button("Retravailler la chanson","revise",{kind:"secondary"})+'</div></section>';
+    const song=me.versions.find(v=>v.index===me.selected)??me.versions[0];
+    return '<section class="surface wait compact song-ready"><div class="release-header">'+
+      '<div class="release-cover"><img src="/art/dj-7.png" width="200" height="200" alt=""></div>'+
+      '<div class="release-title"><p class="eyebrow">En scène · '+safe(me.name)+'</p><h1 dir="auto">'+safe(me.title||"Votre chanson")+'</h1>'+choicesFor(me)+'</div></div>'+
+      '<p class="lede">Votre tube est prêt !</p><div class="buttons">'+(song?button("Écouter · "+shortTime(Math.min(SHOW_SECONDS,song.duration)),"preview",{value:song.index}):"")+
+      (!me.heard?button("Retoucher nos paroles","revise",{kind:"secondary"}):"")+'</div></section>';
   }
+  if(me.musicHold)return display("La régie vérifie votre titre","Vos paroles sont enregistrées. Vous n’avez rien à relancer.");
   const oldError=me.error?.includes("rédaction est indisponible");
   const warning=me.error?'<div class="studio-notice" role="alert">'+safe(oldError&&me.brief?.text?
     "La dernière tentative a échoué. Vos idées sont ici, vous pouvez relancer la rédaction.":me.error)+'</div>':"";
@@ -468,7 +471,7 @@ function studio(me){
     '<label>Couplet 2<textarea dir="auto" required name="verse2" rows="4">'+safe(draft.verse.slice(split).join("\n"))+'</textarea></label>'+
     '<div class="ticket-foot"><button class="primary" type="submit">Valider et générer la chanson</button>'+
     '<button type="button" class="studio-return" data-action="show-brief">Revoir nos idées</button></div></form>':"";
-  const restore=me.revising?'<div class="buttons">'+button("Garder les versions précédentes","restore",{kind:"secondary"})+'</div>':"";
+  const restore=me.revising?'<div class="buttons">'+button("Garder notre chanson","restore",{kind:"secondary"})+'</div>':"";
   return '<section class="surface writing">'+studioBill(me)+'<div class="song-ticket">'+warning+edit+studioBrief(me)+restore+'</div></section>';
 }
 function syncBrief(){
@@ -494,21 +497,28 @@ function rating(me){
   const received=me.myScore!==undefined&&me.myScore!==null;
   return '<dialog class="rate-dialog" aria-labelledby="score-title" data-received="'+received+'">'+robot(received?"cheer":"appear","robot-pop")+
     '<div class="rate-panel"><p class="eyebrow">'+safe("Vote pour "+(target?.name??"la chanson"))+'</p><h1 id="score-title">Votre note&nbsp;?</h1>'+
+    '<div class="score-mood" aria-live="polite">'+(received?scoreMood(me.myScore):"")+'</div>'+
     (received?'<p class="confirmed-score" role="status">'+safe(me.myScore)+'<small> / 10</small></p><p>Votre note est enregistrée.</p>':
     '<div class="score-grid">'+Array.from({length:11},(_,value)=>'<button type="button" class="score-button" data-action="choose-score" data-value="'+value+'" aria-label="'+value+' sur 10" aria-pressed="false">'+value+'</button>').join("")+'</div><div class="score-labels"><span>0 · '+scoreLow+'</span><span>10 · '+scoreHigh+'</span></div><div class="buttons">'+button("Valider ma note","submit-score",{disabled:true})+'</div>')+
     '</div></dialog>';
 }
 function participant(){
   const me=state.me;
+  if(state.phase==="closed")return '<div class="standby" aria-label="En attente du lancement"></div>';
+  if(state.phase==="soundcheck")return soundShow(false,button);
   if(!me)return registration();
   if(me.released)return display("Équipe libérée","L’animateur peut réintégrer cette tablette. Garde cette page ouverte.",button("Quitter cette équipe","leave",{kind:"secondary"}));
   if(state.phase==="lobby")return display(me.name,me.members+" participant"+(me.members===1?"":"s")+". Attendez le tirage sur le grand écran.",button(me.ready?"Passer en préparation":"On est prêts","ready",{kind:"secondary",value:!me.ready}),me.ready?"Équipe prête":"En préparation");
   if(state.phase==="question"||state.phase==="reveal")return voteQuestion(me);
   if(state.phase==="studio")return studio(me);
   if(state.phase==="rating")return rating(me);
+  if(state.phase==="awards")return ceremony(state,false,button);
   if(state.phase==="ranking")return ranking();
   if(state.phase==="show"||state.phase==="rated"){
     const target=findTeam(state.target);
+    const listening=state.phase==="show"&&target;
+    if(me.work!=="done"&&me.choices)return studio(me)+(listening?livePad(state,me,target):"");
+    if(listening)return livePad(state,me,target);
     return display(target?.name||"Les chansons arrivent",state.phase==="rated"?"Le vote est clos. Attendez la chanson suivante.":"Écoutez sur le grand écran. Le vote apparaîtra ici quand l’animateur l’ouvrira.","","Écoute du live");
   }
   return display("Regardez le grand écran",state.phase==="spotlight"?"La roulette désigne la prochaine équipe.":"La prochaine équipe va être tirée.","",me.name);
@@ -517,22 +527,29 @@ function participant(){
 function regulation(){
   const teams=state.teams;
   const total=teams.filter(t=>t.online&&!t.released).length;
-  const statuses={closed:"Fermée",lobby:"Inscriptions",between:"Entre deux équipes",spotlight:"Roulette",question:"Question ouverte",reveal:"Choix révélé",studio:"Studio",show:"Playlist",rating:"Vote final ouvert",rated:"Vote final clos",ranking:"Palmarès"};
+  const statuses={soundcheck:"Sound Check",awards:"Music Awards",closed:"Fermée",lobby:"Inscriptions",between:"Entre deux équipes",spotlight:"Roulette",question:"Question ouverte",reveal:"Choix révélé",studio:"Studio",show:"Playlist",rating:"Vote final ouvert",rated:"Vote final clos",ranking:"Palmarès"};
+  const live=teams.filter(t=>!t.released);
+  const pending=live.filter(t=>t.queued).length;
+  const running=live.filter(t=>t.work==="generating"&&!t.queued).length;
+  const ready=live.filter(t=>t.tracks).length;
+  const problems=live.filter(t=>t.musicHold||state.teamErrors?.[t.id]).map(t=>
+    '<div class="incident"><strong>'+safe(t.name)+'</strong><p>'+safe(state.teamErrors?.[t.id])+'</p>'+
+    (t.musicHold?button("Vérification effectuée","unlockMusic",{kind:"secondary",team:t.id}):"")+'</div>').join("");
   const ballots=state.round?.key==="phrase"&&state.phase==="question"?state.round.messages.map(item=>'<div class="table-line"><span>'+safe(item.value)+'</span></div>').join(""):"";
   return '<div class="regie-grid"><section class="surface compact"><p class="eyebrow">Régie</p><h1>Le direct</h1><div class="chips">'+chip(statuses[state.phase]||state.phase)+chip(total+" tablette(s) en ligne","assigned")+chip(state.participants+" participant(s)")+'</div>'+
     (state.deadline?'<div class="buttons">'+readyNode()+'</div>'+timerBar():"")+
     '<div class="stack"><p class="muted">L’animateur pilote les étapes depuis le grand écran.</p><a class="secondary" href="/ecran" target="_blank" rel="noopener">Accéder au grand écran</a></div></section>'+
     '<section class="surface"><h2>Réglages de salle</h2><form id="settings-form" class="stack"><label>Nombre maximal de participants<input name="participants" type="number" value="'+state.settings.participants+'" min="2" max="'+maxParticipants+'" required></label><label>Secondes par question<input name="seconds" type="number" value="'+state.settings.seconds+'" min="5" max="90" required></label><div class="buttons"><button class="primary" type="submit">Enregistrer</button></div></form></section>'+
-    '<section class="surface"><h2>Équipes et avancement</h2><div class="stack">'+(teams.map(team=>listTeam(team)).join("")||'<p class="muted">Aucune équipe inscrite.</p>')+'</div></section>'+
+    '<section class="surface"><h2>Équipes et avancement</h2><div class="chips">'+chip(pending+" en attente")+chip(running+" en production")+chip(ready+" prêts")+'</div>'+problems+'<div class="stack">'+(teams.map(team=>listTeam(team)).join("")||'<p class="muted">Aucune équipe inscrite.</p>')+'</div></section>'+
     '<section class="surface"><h2>Votes</h2><div class="stack">'+(state.round?'<p><strong>'+safe(state.round.title)+'</strong> · '+state.round.total+' réponse(s)</p>':"")+
     (state.round?.options?.map(option=>'<div class="table-line"><span>'+safe(option.icon+" "+option.label)+'</span><strong>'+option.total+'</strong></div>').join("")||"")+ballots+
     ((state.ranking||[]).map(row=>'<div class="table-line"><span>'+safe(row.name)+' · '+row.count+' vote(s)</span><strong>'+(row.average===null?"—":row.average+'/10')+'</strong></div>').join(""))+'</div></section></div>';
 }
 
 function screenControls(){
-  if(state.phase==="closed")return "";
+  if(["closed","awards"].includes(state.phase))return "";
   const teams=state.teams.map(team=>'<div class="table-line"><span>'+safe(team.name)+'</span>'+button(team.released?"Réintégrer":"Libérer",team.released?"returnTeam":"release",{kind:"secondary",team:team.id})+'</div>').join("");
-  const actions=state.phase==="question"?button("Prolonger de 5 s","extend",{kind:"secondary",value:5})+button("Révéler maintenant","closeQuestion",{kind:"secondary"}):"";
+  const actions=state.phase==="lobby"?button("Retour au lancement","welcome",{kind:"secondary"}):state.phase==="question"?button("Prolonger de 5 s","extend",{kind:"secondary",value:5})+button("Révéler maintenant","closeQuestion",{kind:"secondary"}):"";
   if(!teams&&!actions)return "";
   return '<details class="screen-controls"><summary>Commandes animateur</summary><div class="stack"><div class="stage-directory">'+teams+'</div>'+(actions?'<div class="buttons">'+actions+'</div>':"")+'</div></details>';
 }
@@ -541,10 +558,11 @@ function signature(){
   if(!state)return "missing";
   if(hostView&&!state.host)return "host-gate";
   if(view==="screen"){
+    if(state.phase==="awards")return "prize/"+state.id+"/"+state.ceremony.index;
     const round=state.round;
     const teams=state.teams.map(({online,...team})=>team);
     return round?JSON.stringify([state.phase,round.team,round.index,teams.map(team=>[team.id,team.released])]):
-      JSON.stringify([state.phase,state.settings.participants,state.target,teams,state.phase==="rating"?null:state.ranking]);
+      JSON.stringify([state.phase,state.settings.participants,state.target,state.ceremony?.index,teams,state.phase==="rating"?null:state.ranking]);
   }
   if(view==="control"){
     const active=document.activeElement;
@@ -552,11 +570,14 @@ function signature(){
     // Presence heartbeats increment the room revision even when nothing
     // shown in the control room has changed.
     return JSON.stringify([state.phase,state.settings,state.participants,state.round,state.ranking,
-      state.teams.map(t=>[t.id,t.name,t.avatar,t.members,t.work,t.released,t.online])]);
+      state.teamErrors,state.teams.map(t=>[t.id,t.name,t.avatar,t.members,t.work,t.queued,t.musicHold,t.released,t.online])]);
   }
   if(view==="team"){
-    const {online,...me}=state.me??{};
-    return JSON.stringify([state.phase,me,state.round?.index,state.round?.team,state.round?.winner,state.round?.mine,state.target,state.ranking]);
+    const {online,poster,story,...me}=state.me??{};
+    // Keep the selected vote while a background track finishes.
+    if(state.phase==="rating"&&me.id&&!me.released)return JSON.stringify(["vote",me.id,state.target,me.myScore]);
+    if(state.phase==="question"&&state.round.team===me.id)return "mission/"+me.id+"/"+state.round.index;
+    return JSON.stringify([state.phase,me,state.round?.index,state.round?.team,state.round?.winner,state.round?.mine,state.target,state.performanceId,state.ceremony?.index,state.ranking]);
   }
   return "home";
 }
@@ -564,7 +585,7 @@ function signature(){
 function render(){
   const key=signature();
   if(document.body.dataset.phase!==state.phase)document.body.dataset.phase=state.phase;
-  const scene=[hostView&&state.host,Boolean(state.me),state.phase,state.round?.team,state.round?.index,state.target,view==="team"?state.me?.work:""].join("/");
+  const scene=[hostView&&state.host,Boolean(state.me),state.phase,state.round?.team,state.round?.index,state.target,state.ceremony?.index,view==="team"?state.me?.work:""].join("/");
   const sceneChanged=scene!==sceneKey;
 
   if(sceneChanged)pendingScore=null;
@@ -586,12 +607,8 @@ function render(){
     if(scrollTop&&nextScroll)nextScroll.scrollTop=scrollTop;
     if(sceneChanged&&window.scrollY>0)window.scrollTo(0,0);
     initializeWheel();
-    if(view==="team"&&state.me&&state.phase==="studio")syncBrief();
+    if(view==="team"&&state.me){recoverWriting();syncBrief();}
     if(view==="team"||view==="screen")leadPlayer();
-    if(view==="team"&&!state.me?.released&&(state.phase==="lobby"||state.phase==="studio"&&state.me)){
-      if(state.me)el.querySelector("section.surface")?.insertAdjacentHTML("beforeend",posterPanel({photo:state.me.poster}));
-      mountPosterPanel(el,{team:state.me,headers,onState:accept});
-    }
     for(const text of el.querySelectorAll('h1,.reveal,.tile strong,.rank-team,.stage-team-card strong,.wheel-segment span,.wheel-name,.table-line span'))text.dir="auto";
     const dialog=el.querySelector(".rate-dialog");
     if(dialog){
@@ -604,6 +621,10 @@ function render(){
     refreshSprites(document,sceneChanged);
     stage?.refresh(sceneChanged);
   }
+  if(view==="team"&&!state.me?.released&&(state.phase==="lobby"||state.me&&["studio","show","rated"].includes(state.phase))){
+    mountPosterPanel(el,{team:state.me,headers,onState:accept});
+  }
+  syncShow();
   const tally=$("rating-tally");
   if(tally){
     const score=String(state.ranking?.find(row=>row.id===state.target)?.count??0);
@@ -619,6 +640,168 @@ function render(){
     if(state.phase==="show"&&state.target&&!player.open&&state.target!==suppressAutoTarget)openSelected(state.target);
   }
 }
+// Edits are scoped to the room + team. A live vote may replace a form,
+// but a late response must never overwrite a newer line on the tablet.
+let pendingStory,storyTimer;
+const memoKey=(kind,me=state.me)=>"unisson:"+state.id+":"+me.id+":"+kind;
+const rememberInput=(key,info)=>{try{sessionStorage.setItem(key,JSON.stringify(info));}catch{}};
+function savedInput(key){
+  try{return JSON.parse(sessionStorage.getItem(key));}catch{return null;}
+}
+function saveStory(field){
+  const lines=savedInput(memoKey("mission"))??[...(state.me.story??["","",""])];
+  lines[Number(field.dataset.part)]=field.value;
+  rememberInput(memoKey("mission"),lines);
+  pendingStory={action:"mission",team:state.me.id,lines};
+  clearTimeout(storyTimer);
+  storyTimer=setTimeout(sendStory,400);
+  setText($("story-status"),"Sauvegarde…");
+}
+let writingStory=false;
+async function sendStory(){
+  if(writingStory||!pendingStory)return;
+  const item=pendingStory;
+  pendingStory=null;
+  if(state.me?.id!==item.team)return;
+  writingStory=true;
+  try{
+    await request("team",item);
+    if(!pendingStory&&$("story-status"))setText($("story-status"),"Enregistré pour votre chanson");
+  }catch{
+    if($("story-status"))setText($("story-status"),"Sauvegardé sur cette tablette");
+  }finally{
+    writingStory=false;
+    if(pendingStory)sendStory();
+  }
+}
+function storeWriting(form){
+  if(!form||!state.me)return;
+  rememberInput(memoKey(form.id),{saved:Object.fromEntries(new FormData(form)),
+    base:JSON.stringify(form.id==="generate-form"?state.me.draft:state.me.brief)});
+}
+function recoverWriting(){
+  const story=savedInput(memoKey("mission"))??state.me.story;
+  if($("story")&&story)$("story").value=story[Number($("story").dataset.part)]||"";
+  for(const id of ["write-form","generate-form"]){
+    const form=$(id);
+    if(!form)continue;
+    const saved=savedInput(memoKey(id));
+    if(saved&&saved.base===JSON.stringify(id==="generate-form"?state.me.draft:state.me.brief)){
+      for(const [key,value] of Object.entries(saved.saved))if(form.elements[key])form.elements[key].value=value;
+    }else if(story&&id==="write-form"&&!state.me.draft&&(!state.me.brief||state.me.brief.text===state.me.story?.filter(Boolean).join("\n"))){
+      form.elements.text.value=story.filter(Boolean).join("\n");
+    }
+  }
+}
+let soundRoom,device,hits=0,confirmed=-1,posting=false,retryAfter=0;
+function syncPad(){
+  const id=state.warmup||state.id;
+  if(soundRoom!==id){
+    soundRoom=id;
+    const last=savedInput("unisson:pad");
+    device=last?.room===soundRoom?last.device:crypto.randomUUID();
+    hits=last?.room===soundRoom?last.hits:0;
+    confirmed=-1;
+  }
+  if(posting||confirmed>=hits||Date.now()<retryAfter)return;
+  const payload={action:"soundcheck",room:state.id,warmup:state.warmup,pad:device,hits};
+  rememberInput("unisson:pad",{room:soundRoom,device,hits});
+  posting=true;
+  request("team",payload).then(()=>{
+    if(soundRoom===(payload.warmup||payload.room))confirmed=payload.hits;
+  }).catch(()=>retryAfter=Date.now()+2000).finally(()=>{
+    posting=false;
+    if(confirmed<hits&&["closed","soundcheck"].includes(state.phase))syncPad();
+  });
+}
+function paintPad(){
+  if(!$("hits"))return;
+  setText($("hits"),hits===4?"Vous êtes dans le rythme !":hits?"Encore "+(4-hits)+(hits===3?" frappe !":" frappes !"):"Tapez quatre fois en rythme");
+  el.querySelector(".beat-pad").style.setProperty("--hits",hits);
+}
+function hitPad(control){
+  if(state.phase!=="soundcheck")return;
+  hits=Math.min(4,hits+1);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)control.animate(
+    [{scale:".91"},{scale:"1.05"},{scale:"1"}],{duration:245});
+  paintPad();
+  syncPad();
+}
+const reactionsPending=new Set();
+async function react(control){
+  const value=control.dataset.value;
+  if(reactionsPending.has(value)||control.getAttribute("aria-pressed")==="true")return;
+  reactionsPending.add(value);
+  control.setAttribute("aria-pressed","true");
+  try{await request("team",{action:"react",performanceId:state.performanceId,target:state.target,value});}
+  catch{control.setAttribute("aria-pressed","false");notify("La réaction n’a pas été envoyée.");}
+  finally{reactionsPending.delete(value);}
+}
+let encoreKey="",excerpt,curtain;
+function stopExcerpt(){
+  curtain?.abort();curtain=null;
+  if(excerpt){excerpt.pause();URL.revokeObjectURL(excerpt.src);excerpt=null;}
+}
+async function playEncore(team){
+  const guard=curtain=new AbortController();
+  try{
+    const response=await fetch("/api/live/audio/"+team.id+"/"+(team.selected??0),{headers:headers(),signal:guard.signal});
+    if(!response.ok)return;
+    const blob=await response.blob();
+    if(!blob.size||guard.signal.aborted)return;
+    const track=excerpt=new Audio(URL.createObjectURL(blob));
+    track.volume=Number($("volume").value);
+    track.preload="auto";
+    track.addEventListener("loadedmetadata",()=>{
+      if(guard.signal.aborted)return;
+      const {lines=[],cues=[]}=state.performance??{};
+      const hook=lines.find((l,i)=>i>1&&lines.indexOf(l)!==i);
+      const point=cues.find(c=>c.text&&hook&&c.text.includes(hook))?.start??19;
+      track.currentTime=Math.max(0,Math.min(point,track.duration-8,52));
+      track.play().catch(()=>{});
+      const start=track.currentTime;
+      track.ontimeupdate=()=>{
+        const left=8-(track.currentTime-start);
+        if(left<=0){track.pause();return;}
+        if(left<1)track.volume=Math.max(0,Number($("volume").value)*left);
+      };
+    },{once:true});
+  }catch{ /* A missing encore should never stop the ceremony. */ }
+}
+function syncShow(){
+  const check=state.check;
+  if(view==="team"&&["closed","soundcheck"].includes(state.phase)){syncPad();paintPad();}
+  if($("pad-count"))setText($("pad-count"),(check?.devices??0)+" tablette"+(check?.devices===1?" connectée":"s connectées"));
+  if($("energy")){
+    const percent=check?.percent??0;
+    const level=el.querySelector(".power-track");
+    level.setAttribute("aria-valuenow",percent);
+    level.firstChild.style.transform="scaleX("+(percent/100)+")";
+    setText($("energy"),percent+" % · "+(percent===100?"Casablanca est prête !":(check?.active??0)+" en rythme"));
+    el.querySelector(".sound-stage").dataset.full=String(percent===100);
+  }
+  if(view==="team"&&state.me){
+    for(const btn of el.querySelectorAll(".reaction-key")){
+      const key=btn.dataset.value;
+      btn.setAttribute("aria-pressed",String(reactionsPending.has(key)||Boolean(state.myReactions?.includes(key))));
+    }
+  }
+  if(view!=="screen")return;
+  const prize=state.ceremony?.award;
+  const key=state.phase==="awards"?state.id+":"+state.ceremony.index:"";
+  const sleeve=el.querySelector(".award-poster");
+  const winner=prize&&findTeam(prize.ids[0]);
+  if(sleeve&&winner)showTeamPoster(sleeve,{team:winner,poster:state.teamPosters?.[winner.id],headers});
+  if(key!==encoreKey){
+    encoreKey=key;
+    stopExcerpt();
+    if(key){
+      playEffect("reveal");
+      if(winner&&prize.place&&prize.ids.length===1)void playEncore(winner);
+    }
+  }
+}
+
 function headers(json=false){
   const result={};
   if(json)result["content-type"]="application/json";
@@ -631,6 +814,15 @@ function accept(next){
   if(!syncReset(next,state))return;
   const previous=state;
   state=next;
+  if(view==="team"&&player.open&&(!state.me||state.me.released||
+    ["rating","awards","ranking"].includes(state.phase)||
+    (state.phase==="show"&&state.target&&state.target!==previous?.target)))closePlayer(true);
+  if(view==="screen"&&state.host){
+    prepareConcert(state);
+    ambience?.(state);
+    if(state.phase==="show")pulseAudience(state.reactions??{});
+  }
+
   skew=Number(next.time)-Date.now();
   if(previous && previous.id!==state.id){
     if(player.open)closePlayer(true);
@@ -645,6 +837,7 @@ function accept(next){
     if(next.phase==="reveal")playEffect("reveal");
     if(next.phase==="question"||next.phase==="rating")playEffect("open");
   }
+  if(previous?.phase!==state.phase)primeScene(state.phase);
   const shouldDissolve=previous&&previous.phase!==next.phase&&
     ["studio","between","rated"].includes(next.phase)&&view!=="control"&&!player.open&&
     document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -654,6 +847,18 @@ function accept(next){
     phaseDissolve=transition;
     transition.finished.catch(()=>{}).finally(()=>{if(phaseDissolve===transition)phaseDissolve=null;});
   }else render();
+}
+const primed=new Set();
+function primeScene(phase){
+  if(navigator.connection?.saveData||view==="control")return;
+  const cues={closed:["dj-0.png"],lobby:["dj-1.png","dj-4.png","dj-5.png","dj-6.png","dj-7.png"],
+    studio:["applause.webp","dj-3.png","dj-7.png",...(view==="screen"?["arena.webp"]:[])],
+    show:["dj-2.png","music-awards.webp","dj-3.png","dj-4.png","applause.webp"]};
+  for(const file of cues[phase]??[]){
+    if(primed.has(file))continue;
+    primed.add(file);
+    const img=new Image(); img.fetchPriority="low"; img.src="/art/"+file;
+  }
 }
 function refresh(){
   if(view==="home")return;
@@ -706,13 +911,28 @@ async function copyJoin(){
   catch{notify(link);}
 }
 el.addEventListener("input",event=>{
+  if(event.target.id==="story")saveStory(event.target);
+  if(event.target.closest("#write-form,#generate-form"))storeWriting(event.target.form);
   if(event.target.name==="mode")syncBrief();
   if(event.target.name==="phrase")syncPhraseField(event.target);
 });
 el.addEventListener("click",async event=>{
   const control=event.target.closest("[data-action]");
-  if(!control||control.disabled||waiting)return;
+  if(!control||control.disabled)return;
+  if(control.dataset.action==="beat")return hitPad(control);
+  if(control.dataset.action==="react")return react(control);
+  if(waiting)return;
   const {action,team,value}=control.dataset;
+  if(action==="unlockMusic"){
+    if(confirm("L’historique Kie confirme qu’aucune demande musicale n’a été créée ? Cette action autorise l’équipe à réessayer."))return act("host",{action,team,confirm:true});
+    return;
+  }
+  if(action==="revealPrize")return act("host",{action,index:Number(value)});
+  if(action==="closeVote"){
+    const n=state.ranking?.find(t=>t.id===state.target)?.count||0;
+    if(n<Math.ceil((teamActive().length-1)/2)&&!confirm("Moins de la moitié des équipes ont voté. Clore quand même ?"))return;
+  }
+  if(action==="awards"&&teamActive().some(t=>!state.ranking?.find(row=>row.id===t.id)?.count)&&!confirm("Certaines équipes n’ont pas encore de note. Démarrer la cérémonie quand même ?"))return;
   if(action==="show-brief"||action==="show-draft")return switchEditor(action==="show-draft");
   if(action==="copy")return copyJoin();
   if(action==="leave"){storage.removeItem("imys-live-team");teamToken="";return refresh();}
@@ -726,6 +946,8 @@ el.addEventListener("click",async event=>{
   }
   if(action==="choose-score"){
     pendingScore=Number(value);
+    el.querySelector(".score-mood").innerHTML=scoreMood(pendingScore);
+    el.querySelector(".rate-dialog").classList.add("rated-mood");
     for(const option of el.querySelectorAll('[data-action="choose-score"]'))option.setAttribute("aria-pressed",String(option===control));
     const submit=el.querySelector('[data-action="submit-score"]');
     submit.disabled=false;
@@ -763,7 +985,7 @@ el.addEventListener("submit",async event=>{
   if(form.id==="write-form")return act("team",{action:"write",mode:data.get("mode"),text:data.get("text"),fusion:data.get("fusion"),local:event.submitter?.value==="local"});
   if(form.id==="generate-form")return act("team",{action:"generate",title:data.get("title"),verse:data.get("verse"),verse2:data.get("verse2"),chorus:data.get("chorus")});
 });
-el.addEventListener("focusout",()=>{if(view==="control")setTimeout(()=>state&&render(),25);});
+el.addEventListener("focusout",event=>{if(event.target.id==="story")sendStory();if(view==="control")setTimeout(()=>state&&render(),25);});
 
 function getAudioContext(){
   if(!audioContext||audioContext.state==="closed"){
@@ -806,31 +1028,31 @@ function playTone(kind){
     osc.start(at);osc.stop(at+length);
   }
 }
+const quietConcert=matchMedia("(prefers-reduced-motion: reduce)");
 function setUpVisualizer(){
-  if(!musicNodes){
-    warmAudio();
-    if(!audioContext)return;
+  if(!musicNodes&&audioContext?.state==="running"){
+    // Routing HTML audio through a suspended graph would silence a show
+    // opened in a fresh tab. Keep native playback until the first gesture.
     try {
       const analyser=audioContext.createAnalyser();
       const gain=audioContext.createGain();
-      analyser.fftSize=128;
-      analyser.smoothingTimeConstant=.76;
+      analyser.fftSize=2048;
+      analyser.maxDecibels=-9;
+      analyser.smoothingTimeConstant=.36;
       audioContext.createMediaElementSource(audio).connect(analyser);
       analyser.connect(gain).connect(audioContext.destination);
-      musicNodes={analyser,gain,values:new Uint8Array(analyser.frequencyBinCount)};
+      const hertz=audioContext.sampleRate/analyser.fftSize;
+      musicNodes={
+        analyser,gain,hertz,values:new Uint8Array(analyser.frequencyBinCount),
+        bands:Array.from({length:31},(_,i)=>Math.round(60*Math.pow(160,i/30)/hertz))
+      };
     }catch{}
   }
   if(!spectrum){
-    const bars=Array.from({length:31},(_,index)=>{
-      const light=document.createElement("i");
-      light.style.backgroundPosition=(index/30*100)+"% center";
-      return light;
-    });
-    $("visualizer").replaceChildren(...bars);
-    spectrum=bars;
+    spectrum=Array.from({length:31},()=>document.createElement("i"));
+    $("visualizer").replaceChildren(...spectrum);
   }
 }
-
 function stopVisualizer(){
   cancelAnimationFrame(visualizerFrame);
   visualizerFrame=undefined;
@@ -838,72 +1060,158 @@ function stopVisualizer(){
 }
 function drawVisualizer(time){
   if(!player.open||audio.paused){stopVisualizer();return;}
-  // Track the audio deadline at native frame rate, but sample the spectrum
-  // at most 30 times per second, even on high refresh rate tablets.
-  updatePosition();
-  if(time-lastDraw>=1000/30-1&&musicNodes&&spectrum){
+  if(time-lastDraw>=1000/30-1){
     lastDraw=time;
-    musicNodes.analyser.getByteFrequencyData(musicNodes.values);
-    spectrum.forEach((bar,i)=>{
-      const power=musicNodes.values[Math.floor(i*.9)];
-      const scale="scaleY("+Math.max(.12,power/255)+")";
-      if(bar.style.transform!==scale)bar.style.transform=scale;
-    });
+    updatePosition();
+    if(audio.paused)return;
+    if(musicNodes&&spectrum&&!quietConcert.matches){
+      const {analyser,values,hertz,bands}=musicNodes;
+      analyser.getByteFrequencyData(values);
+      if(activeTrack?.canVote)pumpBass(values,hertz);
+      spectrum.forEach((bar,i)=>{
+        const scale="scaleY("+Math.max(.10,Math.round(values[bands[i]]/8)/32)+")";
+        if(bar.style.transform!==scale)bar.style.transform=scale;
+      });
+    }
   }
   visualizerFrame=requestAnimationFrame(drawVisualizer);
 }
 
+// Numbered previews are authenticated with the host header. Keep the next
+// two in RAM only, keyed to the session and selected recording. An in-flight
+// fetch is shared if the host presses play before the download has finished.
+const concertBuffer=new Map();
+const bufferKey=(room,team)=>[room.id,team.id,team.selected,team.trackVersion].join("/");
+function prepareConcert(room){
+  if(activeTrack?.canVote){
+    const team=room.teams.find(t=>t.id===activeTrack.team&&!t.released);
+    if(!team||!room.host||room.phase!=="show"||room.target!==team.id||room.id!==activeTrack.room){
+      closePlayer(true);
+    }else{
+      showTeamPoster($("player-poster"),{team,poster:room.teamPosters?.[team.id],headers});
+    }
+  }
+  const ready=room.host&&["studio","show","rating","rated"].includes(room.phase)&&!navigator.connection?.saveData;
+  const wanted=ready?room.teams.filter(team=>!team.heard&&!team.released&&team.id!==room.target&&
+    team.tracks&&Number.isInteger(team.selected)).slice(0,2):[];
+  const keys=new Set(wanted.map(team=>bufferKey(room,team)));
+  // A currently playing song owns its Blob URL. Keep only a pending
+  // transition to the host's selected track until openSelected takes over.
+  if(ready&&room.target&&!player.open&&room.phase==="show"){
+    const target=room.teams.find(team=>team.id===room.target);
+    if(target)keys.add(bufferKey(room,target));
+  }
+  for(const [key,entry] of concertBuffer){
+    if(!keys.has(key)){
+      entry.controller.abort();
+      concertBuffer.delete(key);
+    }
+  }
+  for(const team of wanted){
+    const key=bufferKey(room,team);
+    if(concertBuffer.has(key))continue;
+    const entry={controller:new AbortController()};
+    const timeout=setTimeout(()=>entry.controller.abort(),12000);
+    const path="/api/live/audio/"+encodeURIComponent(team.id)+"/"+team.selected;
+    entry.pending=fetch(path,{headers:headers(),priority:"low",signal:entry.controller.signal})
+      .then(response=>response.ok?response.blob():null)
+      .then(blob=>entry.blob=blob?.size&&blob.size<=4000000?blob:null)
+      .catch(()=>null).finally(()=>clearTimeout(timeout));
+    concertBuffer.set(key,entry);
+  }
+}
 function clearPreviews(){
   for(const url of previews)URL.revokeObjectURL(url);
   previews=[];
 }
-function showPlayer(team,url,canVote){
-  activeTrack={team:team.id,canVote,url,finished:false};
+function playerNotice(text=""){
+  const notice=player.querySelector(".player-notice");
+  notice.textContent=text;
+  notice.hidden=!text;
+}
+function playbackButton(text){
+  const key=$("pause");
+  key.textContent=text;
+  key.title=text;
+  key.setAttribute("aria-label",text);
+}
+async function showPlayer(team,url,canVote,entry){
+  const session=activeTrack={team:team.id,canVote,url,room:state.id,finished:false};
   const projected=view==="screen"&&canVote;
   player.classList.toggle("is-projected",projected);
-  player.querySelector(".projection-mascot .robot-sprite").dataset.pose=projected?"dance":"idle";
-  if(projected){
-    startProjection(state.performance);
-    showTeamPoster($("player-poster"),{team,poster:state.teamPosters?.[team.id],headers});
-  }else hideTeamPoster($("player-poster"));
   $("player-title").textContent=team.title||"Votre chanson";
   $("player-team").textContent=team.name;
+  if(projected){
+    startProjection(state.performance,SHOW_SECONDS);
+    showTeamPoster($("player-poster"),{team,poster:state.teamPosters?.[team.id],headers});
+  }else hideTeamPoster($("player-poster"));
   $("start-rating").hidden=!canVote;
   $("start-rating").disabled=Boolean(state.ratingTargetDone);
-  audio.src=url;
-  $("pause").textContent="Lecture";
+  playbackButton("Lecture");
+  playerNotice();
   if(!player.open){player.showModal();$("pause").focus({preventScroll:true});}
-  refreshSprites(player);
-  setUpVisualizer();
   warmAudio();
+  setUpVisualizer();
+  if(entry){
+    session.controller=entry.controller;
+    if(entry.blob===undefined){
+      playerNotice("Chargement du morceau…");
+      $("pause").disabled=true;
+      await entry.pending;
+      if(activeTrack!==session)return;
+      $("pause").disabled=false;
+      playerNotice();
+    }
+    if(entry.blob){
+      url=URL.createObjectURL(entry.blob);
+      previews.push(url);
+    }
+  }
+  audio.src=url;
+  updatePosition();
   audio.play().catch(error=>{
-    if(!player.open||activeTrack?.url!==url||error.name==="AbortError")return;
-    $("pause").textContent=error.name==="NotAllowedError"?"Lancer la chanson":"Réessayer";
+    if(!player.open||activeTrack!==session||error.name==="AbortError")return;
+    const blocked=error.name==="NotAllowedError";
+    playbackButton(blocked?"Lancer la chanson":"Réessayer");
+    playerNotice(blocked?"Appuyez sur lecture pour démarrer.":"Lecture indisponible. Réessayez.");
   });
 }
 function openSelected(id){
   const team=findTeam(id);
   if(!team?.tracks)return;
-  showPlayer(team,"/api/live/audio/"+id+"/selected",true);
+  const key=bufferKey(state,team);
+  const entry=concertBuffer.get(key);
+  concertBuffer.delete(key);
+  showPlayer(team,"/api/live/audio/"+id+"/selected",true,entry);
 }
+let previewLoading=false;
 async function preview(version){
+  if(previewLoading)return;
   const me=state.me;
+  const phase=state.phase, target=state.target;
   const track=me?.versions?.find(item=>item.index===version);
   if(!track)return;
+  previewLoading=true;
   // Unlock Web Audio while the tablet tap is still a trusted gesture.
   warmAudio();
   try{
     const response=await fetch(track.url,{headers:headers(),signal:AbortSignal.timeout(20000)});
     if(!response.ok)throw Error("Cette version est indisponible.");
+    const blob=await response.blob();
+    if(state.me?.id!==me.id||state.me.released||state.phase!==phase||state.target!==target)return;
     clearPreviews();
-    const url=URL.createObjectURL(await response.blob());
-    if(state.me?.id!==me.id){ URL.revokeObjectURL(url); return; }
+    const url=URL.createObjectURL(blob);
     previews.push(url);
     showPlayer(me,url,false);
   }catch(error){notify(error.message);}
+  finally{previewLoading=false;}
 }
 function closePlayer(silent=false){
   if(activeTrack?.canVote)suppressAutoTarget=activeTrack.team;
+  activeTrack?.controller?.abort();
+  $("pause").disabled=false;
+  player.classList.remove("is-playing");
+  playerNotice();
   audio.pause();
   stopVisualizer();
   endProjection();
@@ -914,52 +1222,57 @@ function closePlayer(silent=false){
   activeTrack=null;
   if(player.open)player.close();
   clearPreviews();
-  if(!silent)$("pause").textContent="Lecture";
+  if(!silent)playbackButton("Lecture");
 }
 const playbackEnd=()=>Number.isFinite(audio.duration)?Math.min(SHOW_SECONDS,audio.duration):SHOW_SECONDS;
 function updatePosition(){
   const duration=playbackEnd();
   const t=Math.min(duration,audio.currentTime);
   if(musicNodes)musicNodes.gain.gain.value=Math.max(0,Math.min(1,(duration-t)/.85));
-  if(player.classList.contains("is-projected"))updateProjection(t);
+  if(activeTrack?.canVote)updateProjection(t);
   if(activeTrack&&!activeTrack.finished&&audio.currentTime>=duration){
     activeTrack.finished=true;
     audio.pause();
-    $("pause").textContent="Rejouer";
+    playbackButton("Rejouer");
   }
   const seek=$("seek");
   if(seek.max!==String(duration))seek.max=duration;
-  if(Math.abs(seek.valueAsNumber-t)>=.05)seek.value=t;
+  if(Math.abs(seek.valueAsNumber-t)>=.05||(!t&&seek.valueAsNumber)){
+    seek.value=t;
+  }
+  const pos=(Math.round(t/duration*1000)/10)+"%";
+  if(seek.style.getPropertyValue("--pos")!==pos)seek.style.setProperty("--pos",pos);
   setText($("elapsed"),shortTime(t));
   setText($("duration"),shortTime(Math.ceil(duration)));
 }
 function seekTo(t){
-  if(!activeTrack)return;
+  if(!activeTrack||$("pause").disabled)return;
   const point=Math.max(0,Math.min(playbackEnd(),t));
   activeTrack.finished=point>=playbackEnd();
   audio.currentTime=point;
-  if(activeTrack.finished){audio.pause();$("pause").textContent="Rejouer";}
+  if(activeTrack.finished){audio.pause();playbackButton("Rejouer");}
+  else if(audio.paused)playbackButton("Lecture");
   updatePosition();
 }
 for(const event of ["loadedmetadata","durationchange","timeupdate","seeked"])audio.addEventListener(event,updatePosition);
 audio.addEventListener("playing",()=>{
   if(visualizerFrame===undefined)visualizerFrame=requestAnimationFrame(drawVisualizer);
-  $("pause").textContent="Pause";
+  setUpVisualizer();
+  playerNotice();
+  playbackButton("Pause");
   player.classList.add("is-playing");
-  player.querySelector(".projection-mascot .robot-sprite").dataset.pose="dance";
   if(player.classList.contains("is-projected"))playProjection();
 });
 audio.addEventListener("pause",()=>{
   stopVisualizer();
-  $("pause").textContent=activeTrack?.finished?"Rejouer":"Lecture";
+  playbackButton(activeTrack?.finished?"Rejouer":"Lecture");
   player.classList.remove("is-playing");
-  player.querySelector(".projection-mascot .robot-sprite").dataset.pose="idle";
   pauseProjection();
 });
-audio.addEventListener("ended",()=>{$("pause").textContent="Rejouer";pauseProjection();});
-audio.addEventListener("error",()=>{if(activeTrack&&audio.error)notify("Le lecteur n’a pas pu charger le MP3.");});
+audio.addEventListener("ended",()=>{playbackButton("Rejouer");pauseProjection();});
+audio.addEventListener("error",()=>{if(activeTrack&&audio.error)playerNotice("Piste indisponible. Appuyez sur lecture pour réessayer.");});
 $("seek").addEventListener("input",event=>{seekTo(Number(event.target.value));});
-$("volume").addEventListener("input",event=>{audio.volume=Number(event.target.value);});
+$("volume").addEventListener("input",event=>{audio.volume=Number(event.target.value);event.target.style.setProperty("--pos",audio.volume*100+"%");});
 player.addEventListener("cancel",event=>{event.preventDefault();closePlayer();});
 player.addEventListener("click",async event=>{
   const control=event.target.closest("[data-control]")?.dataset.control;
@@ -968,7 +1281,8 @@ player.addEventListener("click",async event=>{
     warmAudio();
     if(audio.paused){
       if(activeTrack?.finished||audio.ended)seekTo(0);
-      audio.play().catch(()=>notify("Lecture indisponible."));
+      if(audio.error&&activeTrack)audio.src=activeTrack.url;
+      audio.play().catch(()=>playerNotice("Lecture indisponible."));
     }else audio.pause();
   }
   if(control==="fullscreen"){
@@ -977,12 +1291,14 @@ player.addEventListener("click",async event=>{
       else await player.requestFullscreen();
     }catch{notify("Le plein écran est indisponible sur cet appareil.");}
   }
-  if(control==="stop"){audio.pause();seekTo(0);}
+  if(control==="stop"){audio.pause();seekTo(0);playbackButton("Lecture");}
   if(control==="rewind")seekTo(audio.currentTime-10);
   if(control==="forward"&&Number.isFinite(audio.duration))seekTo(audio.currentTime+10);
   if(control==="vote"){
     audio.pause();
-    if(await act("host",{action:"vote"}))closePlayer(true);
+    if(await act("host",{action:"vote"})){
+      if(player.open)closePlayer(true);
+    }else if(player.open)playerNotice($("alert").textContent||"Vote indisponible.");
   }
 });
 $("full").addEventListener("click",async()=>{
@@ -1005,7 +1321,7 @@ soundButton.setAttribute("aria-label",soundButton.title);
 $("full").hidden=view!=="screen";
 document.body.dataset.view=view;
 if(view!=="control")mountDisco($("mirror"));
-if(view==="screen")setupAmbience({mount:$("stage-mix"),player,getContext:getAudioContext});
+const ambience=view==="screen"?setupAmbience({mount:$("stage-mix"),player,getContext:getAudioContext}):null;
 if(view==="home"){
   el.innerHTML=home();
   enterScene(el.firstElementChild,"home");
@@ -1020,7 +1336,7 @@ if(view==="home"){
     // A background tab still signals presence within the 14-second timeout.
     interval=setInterval(()=>{
       if(!hostView||state?.host||!state)refresh();
-    },document.hidden?7200:1200);
+    },document.hidden?7200:(view==="screen"?820:1200));
   }
   schedulePolls();
   setInterval(()=>state&&clock(),130);

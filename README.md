@@ -4,19 +4,29 @@ Jeu musical francophone et arabophone pour 2 à 30 équipes, avec une tablette o
 
 | Vue | Rôle |
 | --- | --- |
-| [Grand écran](https://unisson-game.vercel.app/ecran) | Inscriptions, roulette, questions, écoute, ouverture et clôture du vote, palmarès |
-| [Tablette](https://unisson-game.vercel.app/jouer) | Nom, effectif, avatar, photo facultative, défis, création, note de 0 à 10 |
-| [Régie](https://unisson-game.vercel.app/regie) | Suivi des connexions et des votes, capacité totale, durée par question |
+| [Grand écran](https://unisson-game.vercel.app/ecran) | Sound Check, inscriptions, roulette, questions, concert, vote et Music Awards |
+| [Tablette](https://unisson-game.vercel.app/jouer) | Nom, effectif, avatar, photo facultative, missions, création, réactions et note de 0 à 10 |
+| [Régie](https://unisson-game.vercel.app/regie) | Suivi des connexions, de la file et des votes, capacité totale, durée par question |
 
 Le grand écran et la régie demandent le code d’animation. Les deux vues permettent de réinitialiser la salle après confirmation. Une remise à zéro concerne toutes les équipes.
 
 ## Déroulé
 
-- La roue affiche les portraits jusqu’à 12 équipes, puis des numéros associés à un répertoire de noms. Chaque tirage prend en compte les équipes actives qui attendent encore leur passage.
-- Les autres équipes ont par défaut 30 secondes pour répondre à chacune des trois questions, dans l’ordre du style musical, de la phrase imposée et de la langue (français ou arabe). La deuxième question propose quatre idées aléatoires par tablette. L’équipe peut retoucher la phrase ou saisir la sienne. Chaque envoi compte pour le tirage, y compris quand plusieurs équipes soumettent la même phrase.
-- La tablette prépare les paroles via Vercel AI Gateway. En cas de refus du modèle principal ou de réponse inexploitable, un second modèle prend le relais. Le texte initial reste disponible pour son équipe en cas d’échec. Après validation du texte, le serveur envoie le morceau à Suno via Kie. Les prises doivent durer au moins 60 secondes. La diffusion est limitée à 60 secondes avec un fondu de fin. Les paroles minutées permettent de contrôler la concordance et de suivre la chanson quand elles sont disponibles.
-- La photo d’équipe est facultative à l’inscription. La création d’affiche et l’export PNG se font dans le navigateur. Le grand écran reçoit l’affiche si l’équipe autorise la projection.
-- Les commandes d’ambiance du grand écran agissent localement. Une première interaction permet au navigateur de démarrer la boucle si le son est activé. Le bouton Musique permet de la lancer explicitement. La musique d’ambiance s’interrompt pour l’écoute.
+1. Afficher le grand écran et faire scanner le QR code par une tablette par équipe. Les tablettes attendent le signal. Si les inscriptions sont déjà ouvertes, **Commandes animateur → Retour au lancement** permet de rejouer l’intro en gardant les équipes inscrites.
+2. Appuyer sur **Commencer**. Le DJ lance le Sound Check de Casablanca. Les équipes tapent quatre fois en rythme pour faire monter la musique. L’animateur décide quand ouvrir les inscriptions, même si la jauge n’est pas pleine.
+3. Chaque équipe choisit son nom, son effectif et un avatar. La photo est facultative. Un accord permet de transmettre la photo à Kie pour créer une pochette IA dès que le style est connu. Un second accord, après aperçu, permet de projeter la version retenue. En attendant ou sans autorisation de projection, la scène utilise l’avatar.
+4. La roulette tire une équipe à la fois parmi les équipes restantes. Elle affiche leurs portraits jusqu’à 12 équipes, puis des numéros associés à un répertoire de noms. L’animateur peut aussi attribuer les contraintes des équipes restantes en une fois.
+5. Les autres équipes ont par défaut 30 secondes par question. Elles choisissent le style musical, proposent une phrase imposée puis votent pour le français ou l’arabe. Chaque tablette peut personnaliser l’une des quatre suggestions aléatoires ou saisir sa propre phrase. Le tirage se fait parmi les envois. Pendant ce temps, l’équipe sélectionnée raconte sa fierté, une anecdote et un détail marquant. Ces réponses privées alimentent son brouillon.
+6. En studio, chaque équipe complète ses idées ou saisit ses paroles. Elle vérifie le titre, les deux couplets et le refrain avant de valider une seule fois. La rédaction passe par Vercel AI Gateway avec un second modèle en cas d’échec. Le serveur demande ensuite une chanson à Suno via Kie. Si le fournisseur renvoie plusieurs prises, Unisson conserve une seule version admissible d’au moins 60 secondes.
+7. Lancer les titres prêts depuis le grand écran. La diffusion dure une minute. Les basses pilotent les enceintes et l’éclairage. Les paroles suivent les repères du morceau ou, à défaut, une estimation. Les réactions des autres équipes animent la scène. L’animateur ouvre et ferme le vote de 0 à 10 sans limite de temps.
+8. Lancer les **Unisson Music Awards**. Les réactions attribuent des prix spéciaux aux titres notés, sans modifier les moyennes. Le prix du featuring crédite également l’équipe qui a proposé la phrase. L’animateur révèle ensuite le podium en ordre inverse, avec les ex æquo, puis le classement.
+
+## Pendant le direct
+
+- Laisser le grand écran connecté. Les demandes restent enregistrées dans Supabase. Les consultations de la salle déclenchent le traitement en arrière-plan. Si tous les écrans sont fermés, le suivi reprend à la prochaine connexion.
+- Les demandes musicales partent dans l’ordre de validation, par lots de deux au maximum. Lorsqu’un duo est lancé, les deux tâches doivent se terminer avant le prochain départ. La durée dépend de Kie. Vérifier les crédits pour la musique et pour les éventuelles pochettes avant la séance.
+- La régie indique les demandes en attente, en cours et en erreur. Si un envoi payant n’a pas été confirmé, vérifier d’abord l’historique Kie avant de déverrouiller la demande. Une nouvelle tentative peut entraîner une nouvelle facturation.
+- La première interaction avec le grand écran autorise la musique d’ambiance. Utiliser **Musique** pour la lancer ou la couper et ajuster son volume. Elle s’interrompt pendant la diffusion d’un titre.
 
 ## Installation et tests
 
@@ -29,7 +39,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Les tests fonctionnent avec une salle en mémoire et sans identifiants. La suite navigateur vérifie la reprise d’un brouillon, la musique et le cadrage de la scène sur six formats, ainsi que les tirages et la position du pointeur aux formats 1280 × 720, 1920 × 1080 et 1024 × 768. Définir `CHROMIUM` pour choisir un autre exécutable et `UNISSON_SHOTS` pour changer le répertoire des captures. Pour lancer l’application complète en développement, utiliser `vercel dev` avec un stockage de test séparé de la salle de production. Une vraie génération peut consommer des crédits.
+Les tests utilisent une salle en mémoire et des fournisseurs simulés, sans identifiants. Ils vérifient notamment 30 validations simultanées, les doubles clics, les autorisations photo et le parcours du Sound Check aux Awards. La suite navigateur vérifie la reprise d’un brouillon, la musique et le cadrage de la scène sur six formats, ainsi que les tirages et la position du pointeur aux formats 1280 × 720, 1920 × 1080 et 1024 × 768. Définir `CHROMIUM` pour choisir un autre exécutable et `UNISSON_SHOTS` pour changer le répertoire des captures. Pour lancer l’application complète en développement, utiliser `vercel dev` avec un stockage de test séparé de la salle de production. Une vraie génération peut consommer des crédits.
 
 ## Serveur et stockage
 
@@ -42,7 +52,7 @@ Configurer exclusivement sur le serveur les variables suivantes.
 | `LIVE_HOST_CODE` | Accès de l’animateur et de la régie |
 | `SUPABASE_URL` | Origine HTTPS du projet Supabase |
 | `UNISSON_DATA_TOKEN` | Jeton privé du service de données |
-| `KIE_API_KEY` | Génération musicale |
+| `KIE_API_KEY` | Musique Suno et retouche des pochettes avec google/nano-banana-edit |
 | `AI_GATEWAY_API_KEY` | Facultative si Vercel fournit le jeton OIDC pour les paroles |
 
 Pour un nouveau stockage, appliquer `supabase/migrations/unisson_live_storage.sql`. Le schéma privé conserve la salle, les médias et l’empreinte d’accès. Générer un jeton aléatoire de 32 octets en base64url sans remplissage, puis placer uniquement son empreinte SHA-256 hexadécimale dans `unisson_game.settings` à l’identifiant 1. La fonction Edge `supabase/functions/unisson-data` vérifie elle-même le jeton transmis par le serveur et utilise `SUPABASE_DB_URL`. La passerelle de cette fonction doit accepter cette authentification personnalisée. Conserver les clés, les exports de salle et toutes les données des joueurs hors du dépôt.

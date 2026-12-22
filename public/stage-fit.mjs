@@ -1,8 +1,6 @@
 // Only the host display uses fitted scenes. The tablets keep normal document flow.
 export function mountStage(content) {
   const player=document.getElementById("player");
-  const track=document.getElementById("show-audio");
-  const sheet=document.getElementById("lyric-sheet");
   const pages=new Map();
   const mobile=matchMedia("(max-width: 699px) and (orientation: portrait)");
   const compact=matchMedia("(max-height: 520px)");
@@ -90,33 +88,15 @@ export function mountStage(content) {
     menu=content.querySelector(".screen-controls");
     if(menu)sizeObserver.observe(menu);
     if(changed){
-      pages.get("lines")?.nav.remove();
       pages.clear();
     }
     cards();
     fit();
   }
-  // Old songs without synchronized lyrics have a readable, manually
-  // navigable lyric booklet. Advance it with playback until the host browses.
-  function lyrics(reset=false) {
-    if(sheet.hidden||!sheet.children.length){
-      pages.get("lines")?.nav.remove();
-      pages.delete("lines");
-      return;
-    }
-    const limit=compact.matches?2:4;
-    const count=Math.ceil(sheet.children.length/limit);
-    const manual=!reset&&pages.get("lines")?.manual;
-    paginate(sheet,"lines","Paroles",limit,manual?undefined:Math.floor(count*track.currentTime/(Number(document.getElementById("seek").max)||60)));
-    if(manual)pages.get("lines").manual=true;
-  }
-  new MutationObserver(()=>lyrics(true)).observe(sheet,{childList:true,attributes:true,attributeFilter:["hidden"]});
-  track.addEventListener("timeupdate",()=>{if(!sheet.hidden)lyrics()});
   window.addEventListener("resize",()=>{
     cards();
     const list=content.querySelector(".bubbles");
     if(list)messages(list,false,list.querySelector(".winner")?.textContent);
-    lyrics();
   });
   document.addEventListener("keydown",event=>{
     if(event.key!=="Escape"||document.querySelector("dialog[open]"))return;

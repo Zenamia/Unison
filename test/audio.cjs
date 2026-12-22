@@ -130,7 +130,8 @@ async function check(browser) {
   game.host=false;
   game.phase="closed";
   await page.goto(origin+"/jouer");
-  await page.locator("h1").click();
+  await page.waitForSelector(".standby",{state:"attached"});
+  await page.mouse.click(200,200);
   assert.equal(await toggle.count(),0);
   assert.equal(requests,3);
   assert.deepEqual(errors,[]);

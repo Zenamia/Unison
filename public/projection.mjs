@@ -1,58 +1,193 @@
-const clips=["neon-bounce","sparkling-wave","equalizer","floating-notes","disco"];
+// One analyser feeds both the VU strip and the membranes. No beat timer.
 const $=id=>document.getElementById(id);
-const video=$("projection-video");
-const captions=$("projection-lyrics");
-const current=$("lyric-current");
-const next=$("lyric-next");
-const sheet=$("lyric-sheet");
-let previousClip;
-let cues=[];
-let previousText;
+const player=$("player"), video=$("projection-video");
+const title=$("player-title"), captions=$("projection-lyrics");
+const rows=["previous","current","next"].map(id=>$("lyric-"+id));
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const clips=["neon-bounce","sparkling-wave","equalizer","floating-notes","disco"];
+let previousClip, cues=[], currentIndex, started;
+let stageOn=false, measuring=0;
 
-export function startProjection(performance){
+function estimatedCues(lines,duration){
+  // Legacy audio has no aligned words. Weight each line by its syllable proxy,
+  // preserving the intro and fade, and make seek work in either direction.
+  const lyrics=lines.filter(line=>typeof line==="string"&&line.trim());
+  const weights=lyrics.map(line=>Math.sqrt(Math.max(8,line.trim().length)));
+  const seconds=(duration-3)/(weights.reduce((sum,n)=>sum+n,0)||1);
+  let cursor=2;
+  return lyrics.map((text,i)=>{
+    const start=cursor;
+    cursor+=weights[i]*seconds;
+    return {text,start,end:cursor};
+  });
+}
+
+function fitText(){
+  measuring=0;
+  if(!stageOn||!player.open)return;
+  const nodes=[title,...rows].filter(node=>node.textContent);
+  for(const node of nodes)node.style.fontSize="";
+  // Separate layout reads and writes. This runs when a line or viewport
+  // changes, not while the sound-reactive layers are animating.
+  for(let pass=0;pass<4;pass++){
+    const scale=[];
+    for(const node of nodes){
+      const space=node.parentElement.clientHeight;
+      const used=node.offsetHeight;
+      if(space&&used>space+1){
+        const px=parseFloat(getComputedStyle(node).fontSize);
+        scale.push([node,px*Math.min(.94,Math.pow(space/used,.62))]);
+      }
+    }
+    if(!scale.length)return;
+    for(const [node,size] of scale)node.style.fontSize=size+"px";
+  }
+}
+function queueMeasure(){
+  if(stageOn&&!measuring)measuring=requestAnimationFrame(fitText);
+}
+new ResizeObserver(queueMeasure).observe(player.querySelector(".concert-content"));
+document.fonts.addEventListener("loadingdone",queueMeasure);
+
+export function startProjection(performance,duration=60){
+  stageOn=true;
+  prepareWoofers();
   const options=clips.filter(clip=>clip!==previousClip);
   previousClip=options[Math.floor(Math.random()*options.length)];
-  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  if(!reduced.matches&&!navigator.connection?.saveData){
     video.src="/loops/"+previousClip+".mp4";
   }
-  cues=performance?.cues??[];
-  previousText=undefined;
-  sheet.replaceChildren();
-  if(!cues.length){
-    for(const line of performance?.lines??[]){
-      const text=document.createElement("p");
-      text.dir="auto";
-      text.textContent=line;
-      sheet.append(text);
-    }
-    sheet.scrollTop=0;
-  }
-  sheet.hidden=Boolean(cues.length)||!sheet.childElementCount;
+  cues=(performance?.cues??[]).filter(cue=>cue?.text&&Number.isFinite(cue.start)&&cue.start<duration);
+  if(!cues.length)cues=estimatedCues(performance?.lines??[],duration);
   captions.hidden=!cues.length;
+  currentIndex=started=undefined;
   updateProjection(0);
+  queueMeasure();
 }
 export function updateProjection(t){
-  if(!cues.length)return;
-  const i=cues.findIndex(cue=>t>=cue.start&&t<cue.end+.20);
-  const line=cues[i]?.text??"";
-  if(line!==previousText){
-    previousText=line;
-    current.textContent=line;
-    if(line&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-      current.animate([{transform:"translateY(8px)",opacity:.15},{transform:"translateY(0)",opacity:1}],{duration:250,easing:"ease-out"});
+  if(!stageOn||!cues.length)return;
+  let index=currentIndex??0;
+  while(index<cues.length-1&&t>=cues[index+1].start)index++;
+  while(index>0&&t<cues[index].start)index--;
+  const vocal=t>=cues[index].start&&t<cues[index].end+.32;
+  if(currentIndex===index&&vocal===started)return;
+  const animate=currentIndex!==undefined&&currentIndex!==index;
+  started=vocal;
+  currentIndex=index;
+  captions.classList.toggle("in-voice",vocal);
+  for(const [offset,node] of rows.entries()){
+    const line=cues[index+offset-1]?.text??"";
+    if(node.textContent!==line)node.textContent=line;
+  }
+  if(animate&&!reduced.matches){
+    captions.animate([{translate:"0 9px",opacity:.64},{translate:"0 0",opacity:1}],{duration:220,easing:"cubic-bezier(.2,.7,.3,1)"});
+  }
+  queueMeasure();
+}
+
+// Exact cone centres and radii in the 1672 × 941 stage artwork. Only the
+// flexible part of each woofer moves, not the frame, band or typography.
+const cabinets=[];
+function prepareWoofers(){
+  if(cabinets.length)return;
+  const sides=[player.querySelector(".wing-left"),player.querySelector(".wing-right")];
+  for(const [cx,cy,rx,ry] of [[156,646,86,94],[148,469,52,58],[145,356,29,32]]){
+    const cones=sides.map((side,index)=>{
+      const cone=document.createElement("i");
+      const x=(index===0?cx:1672-cx)-rx;
+      const y=cy-ry;
+      Object.assign(cone.style,{
+        left:x/1672*100+"%",top:y/941*100+"%",
+        width:2*rx/1672*100+"%",height:2*ry/941*100+"%",
+        backgroundSize:1672/(2*rx)*100+"% "+941/(2*ry)*100+"%",
+        backgroundPosition:x/(1672-2*rx)*100+"% "+y/(941-2*ry)*100+"%"
+      });
+      side.append(cone);
+      return cone;
+    });
+    cabinets.push({cones,level:0,mean:0,last:null});
+  }
+}
+const bands=[[40,155,.122],[155,540,.09],[1700,5100,.064]];
+export function pumpBass(bins,hertz){
+  if(!stageOn||reduced.matches)return;
+  for(let i=0;i<cabinets.length;i++){
+    const [low,high,amplitude]=bands[i];
+    const item=cabinets[i];
+    const first=Math.max(1,Math.round(low/hertz));
+    const last=Math.min(bins.length,Math.ceil(high/hertz));
+    let energy=0;
+    for(let b=first;b<last;b++)energy+=bins[b]*bins[b];
+    const peak=Math.sqrt(energy/Math.max(1,last-first))/255;
+    // A running floor emphasises attacks in both loud and quiet mixes.
+    item.mean+=.07*(peak-item.mean);
+    const kick=Math.min(1,peak*.27+Math.max(0,peak-item.mean)*3.4);
+    item.level=Math.max(kick,item.level*.68);
+    const level=Math.round(item.level*40)/40;
+    if(level===item.last)continue;
+    item.last=level;
+    for(const cone of item.cones){
+      cone.style.transform="scale("+(1+level*amplitude)+")";
+      cone.style.setProperty("--kick",level);
     }
   }
-  const upcoming=i>=0?cues[i+1]:cues.find(cue=>cue.start>t);
-  const following=upcoming&&upcoming.start-t<6?upcoming.text:"";
-  if(next.textContent!==following)next.textContent=following;
+}
+function quiet(){
+  for(const item of cabinets){
+    item.mean=item.level=0;
+    item.last=null;
+    for(const cone of item.cones){
+      cone.style.transform="";
+      cone.style.removeProperty("--kick");
+    }
+  }
+}
+
+// A single light wash per audience poll, not one animation per tablet. The
+// dominant reaction selects the palette, while all five contribute intensity.
+const lights=$("crowd-lights");
+const gestures={
+  fire:[{translate:"0 17%"},{translate:"0 0",offset:.5},{translate:"0 -16%"}],
+  dance:[{translate:"-14% 0"},{translate:"10% 0"},{translate:"-3% 0"}],
+  laugh:[{rotate:"-7deg"},{rotate:"6deg"},{rotate:"0deg"}],
+  clap:[{scale:1.19},{scale:1},{scale:1.13}],
+  love:[{scale:1.09},{scale:.94},{scale:1.05},{scale:.96},{scale:1}]
+};
+const palettes=Object.keys(gestures);
+let previousVotes;
+export function pulseAudience(reactions){
+  if(!stageOn)return;
+  let strongest=0,total=0,kind;
+  for(const key of palettes){
+    const count=Math.max(0,(reactions?.[key]||0)-(previousVotes?.[key]||0));
+    if(count>strongest){kind=key;strongest=count;}
+    total+=count;
+  }
+  previousVotes={...reactions};
+  if(!kind||reduced.matches)return;
+  lights.dataset.effect=kind;
+  const brightness=Math.min(.92,.56+.06*total);
+  for(const animation of lights.getAnimations())animation.cancel();
+  lights.animate(gestures[kind],{duration:1230,easing:"ease-in-out"});
+  lights.animate([{opacity:0},{opacity:brightness,offset:.18},{opacity:0}],{duration:1230,easing:"ease-out"});
 }
 export function playProjection(){
   if(video.hasAttribute("src"))video.play().catch(()=>{});
 }
-export function pauseProjection(){video.pause();}
-export function endProjection(){
+export function pauseProjection(){
   video.pause();
-  video.removeAttribute("src");
-  video.load();
+  quiet();
+}
+export function endProjection(){
+  stageOn=false;
+  pauseProjection();
+  previousVotes=null;
+  for(const animation of lights.getAnimations())animation.cancel();
+  if(video.hasAttribute("src")){
+    video.removeAttribute("src");
+    video.load();
+  }
   cues=[];
+  title.style.fontSize="";
+  for(const node of rows)node.textContent="";
 }

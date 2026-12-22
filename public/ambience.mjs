@@ -1,3 +1,5 @@
+import {mixLevel,stageMix} from "./check-music.mjs";
+
 const preferenceKey = "unisson-stage-music";
 const trackUrl = "/stage-audio/unisson-groove.mp3";
 const startingVolume = 30;
@@ -13,7 +15,7 @@ function readPreferences() {
 }
 
 export function setupAmbience({ mount, player, getContext }) {
-  if (!mount || !player) return;
+  if (!mount || !player) return () => {};
   const panel = document.createElement("div");
   panel.className = "stage-audio";
   panel.setAttribute("role", "group");
@@ -39,6 +41,7 @@ export function setupAmbience({ mount, player, getContext }) {
   const preferences = readPreferences();
   let lastVolume = preferences.volume || startingVolume;
   let context, buffer, playing;
+  let level = mixLevel(null);
   let offset = 0;
   let armed = false;
   let loading = false;
@@ -75,12 +78,12 @@ export function setupAmbience({ mount, player, getContext }) {
 
   function stop() {
     if (!playing) return;
-    const { source, gain, at } = playing;
+    const { mix, gain } = playing;
     const now = context.currentTime;
-    offset = (offset + now - at) % buffer.duration;
+    offset = (offset + Math.max(0,now - mix.at)) % buffer.duration;
     // Avoid a click on mute or when the full-screen player opens.
     gain.gain.setTargetAtTime(0, now, .006);
-    source.stop(now + .03);
+    mix.stop(now + .03);
     playing = null;
   }
 
@@ -89,13 +92,11 @@ export function setupAmbience({ mount, player, getContext }) {
     const gain = context.createGain();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(gain).connect(context.destination);
-    const at = context.currentTime;
+    gain.connect(context.destination);
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(preferences.volume / 100, at, .035);
+    gain.gain.setTargetAtTime(preferences.volume / 100, context.currentTime, .035);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
-    source.start(0, offset);
-    playing = { source, gain, at };
+    playing = { mix:stageMix(context,source,gain,offset,level), gain };
   }
 
   async function prepare() {
@@ -179,4 +180,8 @@ export function setupAmbience({ mount, player, getContext }) {
   window.addEventListener("pageshow", () => sync(true));
   new MutationObserver(() => sync(true)).observe(player, { attributes: true, attributeFilter: ["open"] });
   paint();
+  return function updateAmbience(state) {
+    level = mixLevel(state);
+    playing?.mix.update(level);
+  };
 }

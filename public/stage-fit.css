@@ -218,74 +218,6 @@ body[data-view=screen] #content .screen-controls button.secondary {
 }
 body[data-view=screen] #content .screen-controls .buttons {margin:0;gap:6px}
 
-/* The player uses the entire display. Timing, transport and the vote remain
-   in view even with a poster, two lines of Arabic or un-timed lyrics. */
-body[data-view=screen] #player.is-projected[open] {
-  background-image:url("/art/night-stage.webp");
-  display:grid;
-  grid-template:100% / 100%;
-  place-items:center;
-  overflow:clip;
-  padding:0;
-}
-body[data-view=screen] #player.is-projected .player-body {
-  width:min(100%,2020px);
-  min-height:0;
-  padding:1.9dvh 3vw;
-  margin:0;
-  justify-content:center;
-  transform-origin:center;
-}
-body[data-view=screen] #player.is-projected h2 {
-  margin-top:1dvh;
-  max-width:92%;
-  font-size:clamp(30px,min(4.9vw,7.4dvh),118px);
-}
-body[data-view=screen] #player.is-projected #player-team {font-size:clamp(15px,min(1.8vw,2.8dvh),34px)}
-body[data-view=screen] #player.is-projected .projection-words {
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  min-height:32dvh;
-  padding:1.9dvh 0;
-}
-body[data-view=screen] #player.is-projected.has-team-poster .projection-words {
-  padding-inline-end:min(15vw,24dvh);
-}
-body[data-view=screen] #player.is-projected .player-poster {
-  top:42%;
-  transform:translateY(-50%);
-  width:min(14.2vw,23dvh);
-}
-body[data-view=screen] #player.is-projected :is(.projection-lyrics,.lyric-sheet) {
-  width:min(93%,1450px);
-  overflow:visible;
-  max-height:none;
-  padding:2.3dvh 2vw;
-  overflow-wrap:anywhere;
-}
-body[data-view=screen] #player.is-projected #lyric-current {font-size:min(4.3vw,6.35dvh)}
-body[data-view=screen] #player.is-projected #lyric-next {font-size:min(3vw,4.4dvh)}
-body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:min(2.2vw,3.5dvh)}
-body[data-view=screen] #player.is-projected .visualizer {height:6.4dvh}
-body[data-view=screen] #player.is-projected :is(.seek,.transport,.volume,.player-footer) {margin-top:1.25dvh}
-body[data-view=screen] #player.is-projected .projection-mascot {
-  left:2.5vw;
-  bottom:3dvh;
-  top:auto;
-  width:min(18.3vw,28dvh);
-}
-body[data-view=screen] #player.is-projected :is(.transport,.player-footer) button {
-  min-height:clamp(35px,6.2dvh,75px);
-  padding-block:.55em;
-  font-size:clamp(15px,min(1.37vw,2.45dvh),30px);
-}
-body[data-view=screen] #player.is-projected .transport .square {width:3em}
-body[data-view=screen] #player.is-projected :is(.volume,.seek) {font-size:clamp(14px,1.05vw,23px)}
-body[data-view=screen] #player.is-projected .seek {width:min(52%,790px)}
-body[data-view=screen] #player.is-projected .transport {gap:min(1vw,16px)}
-body[data-view=screen] #player.is-projected .stage-pages {margin-top:1dvh}
-
 /* Leave space beside the score, poll or playlist for a full-height DJ. */
 @media(orientation:landscape) and (min-width:901px) {
   body[data-view=screen] #content > :is(.on-air-question,.listening.with-scene-dj,.podium) {
@@ -454,14 +386,6 @@ body[data-view=screen] #player.is-projected .stage-pages {margin-top:1dvh}
   body[data-view=screen] #content .rank-list {grid-template-columns:minmax(0,1fr)}
   body[data-view=screen] #content .rank-list .score-card > div {display:flex;justify-content:space-between;align-items:center}
   body[data-view=screen] #content .rank-list .score-card .muted {margin:0;white-space:nowrap}
-  body[data-view=screen] #player.is-projected :is(.projection-lyrics,.lyric-sheet) {width:96%;padding:2dvh 3vw}
-  body[data-view=screen] #player.is-projected .projection-mascot {width:min(19.5vw,24dvh)}
-  body[data-view=screen] #player.is-projected .projection-words {min-height:26dvh}
-  body[data-view=screen] #player.is-projected #lyric-current {font-size:5.1vw}
-  body[data-view=screen] #player.is-projected #lyric-next {font-size:4vw}
-  body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:3.2vw}
-  body[data-view=screen] #player.is-projected .transport {width:100%}
-  body[data-view=screen] #player.is-projected .seek {width:90%}
 }
 @media(max-width:699px) and (orientation:portrait) {
   body[data-view=screen] #content .stage-teams:has(>.stage-team-card:nth-child(1)) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -494,9 +418,4 @@ body[data-view=screen] #player.is-projected .stage-pages {margin-top:1dvh}
   body[data-view=screen] #content .scene-dj {width:18vw;top:-13vw;left:-5vw}
   body[data-view=screen] #content .rank-list .score-card > div {display:grid;justify-content:start}
   body[data-view=screen] #content .rank-list .score-card .muted {margin-inline-start:42px}
-  body[data-view=screen] #player.is-projected .projection-mascot {left:1.6vw;bottom:1.6dvh}
-  body[data-view=screen] #player.is-projected .projection-words {min-height:30dvh}
-  body[data-view=screen] #player.is-projected #lyric-current {font-size:6.6vw}
-  body[data-view=screen] #player.is-projected #lyric-next {font-size:5.2vw}
-  body[data-view=screen] #player.is-projected .lyric-sheet p {font-size:4vw}
 }

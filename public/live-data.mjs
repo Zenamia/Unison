@@ -23,20 +23,24 @@ export const questions = [
 ];
 export const safePhrases = {
   fr:[
-    "Le croissant prend la parole", "On danse entre deux réunions", "Et soudain, un solo de kazoo",
-    "Le café mérite une médaille", "Ce refrain a son propre badge", "Même le Wi-Fi veut danser",
-    "Le badge fait le moonwalk", "Un solo de photocopieuse", "Les post-it font la ola",
-    "La réunion en pyjama", "Les stylos jouent du tambour", "La cafetière veut un rappel",
-    "Le lundi porte des paillettes", "Mon agenda fait du chaâbi", "Un couscous en backstage",
-    "Le tableur chante en duo", "Les chaises font les chœurs", "Un thé à la menthe, deux micros",
+    "Qui a mis le lundi en boucle ?", "J’ai mis le couscous en copie", "Le fichier FINAL vient d’avoir des jumeaux",
+    "Trois, deux, un… t’es en mute !", "Le café a demandé une pause", "Le badge est entré sans moi",
+    "Qui a validé le cardio ?", "Le Wi-Fi danse mieux que moi", "On a réservé la salle pour le goûter",
+    "Mon agenda veut voir du pays", "J’ai mis mes chaussons sur le cloud", "Ma chaise a fait le tour du monde",
+    "Même le tableur demande un rappel", "On a perdu le mot de passe du frigo", "La photocopieuse a sorti un album",
+    "On s’est réunis pour choisir la date", "Le croissant a pris le micro", "Un petit point avant le dessert ?",
+    "Fallait juste changer la virgule", "Le thé a pris un taxi", "On est venus pour les petits fours",
+    "On l’appelle comment, le dernier dernier fichier ?", "Un, deux, trois, où sont les briouates ?",
+    "Mon réveil a posé un jour de congé", "C’est la dernière version, promis !"
   ],
   ar:[
-    "القهوة تستحق ميدالية", "هيا نرقص بين الاجتماعات", "حتى الواي فاي يريد أن يرقص",
-    "هذا اللحن له شارة خاصة", "والآن حان وقت التصفيق", "حتى القهوة ترقص",
-    "الطابعة تعزف وحدها", "الشاي بالنعناع نجم الحفلة", "الأقلام تقرع الطبول",
+    "شكون زاد التنين فالجروب؟", "واش نغنّي ولا نبارطاجي ليكران؟", "قلنا غير أتاي، لقينا راسنا فعرس!",
+    "غير واحد التعديل صغير", "سمّيناه فاينال وولّد لينا جوج", "صيفطت الكسكس فالمايل، نسيت المرق!",
+    "شكون عطى الميكرو للبرّاد؟", "حتى القهوة بغات بريك", "واش سالينا ولا غير بدينا؟",
+    "واحد جوج ثلاثة، فين مشات البسطيلة؟", "الويفي بدا كيشطح", "طبعنا ورقة خرج لينا كتاب",
+    "حتى المنبّه خدا الكونجي", "بغينا الطاكسي جا الطبال", "الكرسي دار دورة فالعالم"
   ],
 };
-
 // Pick locally. Only a submitted phrase goes to the room.
 export function phraseIdeas(random=Math.random){
   const pool=[...safePhrases.fr];
@@ -45,5 +49,5 @@ export function phraseIdeas(random=Math.random){
   picks.splice(Math.floor(random()*4),0,take([...safePhrases.ar]));
   return picks;
 }
-export const scoreLow = "NE CHANTE PLUS";
+export const scoreLow = "On retourne en studio ?";
 export const scoreHigh = "QUEEN • ZIZ IS THE VOICE";
