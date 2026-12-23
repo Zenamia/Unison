@@ -271,7 +271,7 @@ body[data-view=screen] #player.is-projected[open]{
 #player.is-projected .transport [data-control=stop]::before{
   content:"";display:block;width:31%;height:31%;border-radius:17%;background:currentColor;
 }
-#player.is-projected #start-rating{
+#player.is-projected :is(#start-rating,#prize-return){
   min-height:var(--small-key);border-radius:999px;
   padding:.5em 1.1em;font:750 1.12em/1.2 var(--display);white-space:nowrap;
 }
@@ -331,7 +331,7 @@ body[data-view=screen] #player.is-projected[open]{
   #player.is-projected .volume{grid-area:3/1/4/2}
   #player.is-projected .volume input{width:18vw;min-width:0}
   #player.is-projected .player-footer{grid-area:3/2/4/3}
-  #player.is-projected #start-rating{padding-inline:.72em}
+  #player.is-projected :is(#start-rating,#prize-return){padding-inline:.72em}
 }
 @media(prefers-reduced-motion:no-preference){
   #player.is-projected[open]{animation:curtain-rise .36s ease-out}

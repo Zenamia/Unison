@@ -672,7 +672,7 @@ function render(){
   updateVisualVotes();
   clock();
   if(view==="screen"){
-    if(state.phase!=="show"&&player.open)closePlayer(true);
+    if(state.phase!=="show"&&player.open&&!activeTrack?.replay)closePlayer(true);
     if(state.phase==="show"&&state.target&&!player.open&&state.target!==suppressAutoTarget)openSelected(state.target);
   }
 }
@@ -776,7 +776,7 @@ async function react(control){
 }
 // A reveal has one clock. Polling, a late audio decode or a reconnect
 // may join the roll in progress, but cannot restart it or show a name early.
-let prizeKey="",prizePending=false,impactAt=0,prizeTimer,excerptTimer,excerpt,curtain;
+let prizeKey="",prizePending=false,impactAt=0,prizeTimer,excerptTimer,excerpt,curtain,prizeRecording;
 function stopExcerpt(){
   clearTimeout(excerptTimer);
   curtain?.abort();curtain=null;
@@ -791,8 +791,10 @@ function syncPrizeClock(){
   if(view==="control")return;
   const c=state.ceremony;
   const key=c?[state.id,c.index,c.revealAt].join("/"):"";
+  if(activeTrack?.replay&&(key!==prizeKey||!state.host||!c?.award?.ids.includes(activeTrack.team)))closePlayer(true);
   if(key===prizeKey)return;
   prizeKey=key;
+  prizeRecording=null;
   clearTimeout(prizeTimer);
   stopExcerpt();
   stopPrizeAudio();
@@ -824,13 +826,49 @@ function syncPrizeClock(){
     }
   },left);
 }
+// Share the recording with the short automatic excerpt. Drop it at the next prize.
+async function prizeAudio(team,signal){
+  const key=bufferKey(state,team);
+  if(prizeRecording?.key===key)return prizeRecording.blob;
+  const response=await fetch("/api/live/audio/"+encodeURIComponent(team.id)+"/"+(team.selected??0),{headers:headers(),signal});
+  if(!response.ok)throw Error("Piste introuvable");
+  const blob=await response.blob();
+  if(!blob.size||signal.aborted)throw Error("Piste indisponible");
+  prizeRecording={key,blob};
+  return blob;
+}
+async function listenPrize(control){
+  const team=findTeam($("prize-team")?.value||control.dataset.team);
+  if(view!=="screen"||!state.host||player.open||prizePending||!team?.tracks||team.released||
+    !state.ceremony?.award?.ids.includes(team.id))return;
+  warmAudio();
+  stopExcerpt();
+  stopPrizeAudio();
+  const guard=curtain=new AbortController();
+  const label=control.textContent;
+  control.disabled=true;
+  control.textContent="Chargement…";
+  const timeout=setTimeout(()=>guard.abort(),15000);
+  try{
+    const blob=await prizeAudio(team,guard.signal);
+    if(guard.signal.aborted||!state.host||!state.ceremony?.award?.ids.includes(team.id))return;
+    const url=URL.createObjectURL(blob);
+    previews.push(url);
+    showPlayer(team,url,{replay:true});
+  }catch{
+    if(curtain===guard)notify("Impossible de charger la chanson. Réessayez.");
+  }finally{
+    clearTimeout(timeout);
+    if(curtain===guard)curtain=null;
+    control.disabled=false;
+    control.textContent=label;
+  }
+}
 async function playEncore(team){
   const guard=curtain=new AbortController();
   try{
-    const response=await fetch("/api/live/audio/"+team.id+"/"+(team.selected??0),{headers:headers(),signal:guard.signal});
-    if(!response.ok)return;
-    const blob=await response.blob();
-    if(!blob.size||guard.signal.aborted)return;
+    const blob=await prizeAudio(team,guard.signal);
+    if(guard.signal.aborted)return;
     const track=excerpt=new Audio(URL.createObjectURL(blob));
     track.volume=Number($("volume").value);
     track.preload="auto";
@@ -1046,6 +1084,7 @@ el.addEventListener("click",async event=>{
     if(confirm("L’historique Kie confirme qu’aucune demande musicale n’a été créée ? Cette action autorise l’équipe à réessayer."))return act("host",{action,team,confirm:true});
     return;
   }
+  if(action==="listenPrize")return listenPrize(control);
   if(action==="revealPrize")return act("host",{action,index:Number(value)});
   if(action==="closeVote"){
     const n=state.ranking?.find(t=>t.id===state.target)?.count||0;
@@ -1191,7 +1230,7 @@ function drawVisualizer(time){
     if(musicNodes&&spectrum&&!quietConcert.matches){
       const {analyser,values,hertz,bands}=musicNodes;
       analyser.getByteFrequencyData(values);
-      if(activeTrack?.canVote)pumpBass(values,hertz);
+      if(activeTrack?.projected)pumpBass(values,hertz);
       spectrum.forEach((bar,i)=>{
         const scale="scaleY("+Math.max(.10,Math.round(values[bands[i]]/8)/32)+")";
         if(bar.style.transform!==scale)bar.style.transform=scale;
@@ -1259,17 +1298,19 @@ function playbackButton(text){
   key.title=text;
   key.setAttribute("aria-label",text);
 }
-async function showPlayer(team,url,canVote,entry){
-  const session=activeTrack={team:team.id,canVote,url,room:state.id,finished:false};
-  const projected=view==="screen"&&canVote;
+async function showPlayer(team,url,{canVote=false,entry,replay=false}={}){
+  const projected=view==="screen"&&(canVote||replay);
+  const session=activeTrack={team:team.id,canVote,projected,replay,url,room:state.id,finished:false};
   player.classList.toggle("is-projected",projected);
   $("player-title").textContent=team.title||"Votre chanson";
   $("player-team").textContent=team.name;
   if(projected){
-    startProjection(state.performance,SHOW_SECONDS,state.reactions);
+    const performance=team.id===state.target?state.performance:state.ceremony?.performances?.[team.id];
+    startProjection(performance,SHOW_SECONDS,state.reactions);
     showTeamPoster($("player-poster"),{team});
   }else hideTeamPoster($("player-poster"));
   $("start-rating").hidden=!canVote;
+  $("prize-return").hidden=!replay;
   $("start-rating").disabled=Boolean(state.ratingTargetDone);
   playbackButton("Lecture");
   playerNotice();
@@ -1306,7 +1347,7 @@ function openSelected(id){
   const key=bufferKey(state,team);
   const entry=concertBuffer.get(key);
   concertBuffer.delete(key);
-  showPlayer(team,"/api/live/audio/"+id+"/selected",true,entry);
+  showPlayer(team,"/api/live/audio/"+id+"/selected",{canVote:true,entry});
 }
 let previewLoading=false;
 async function preview(version){
@@ -1326,7 +1367,7 @@ async function preview(version){
     clearPreviews();
     const url=URL.createObjectURL(blob);
     previews.push(url);
-    showPlayer(me,url,false);
+    showPlayer(me,url);
   }catch(error){notify(error.message);}
   finally{previewLoading=false;}
 }
@@ -1353,8 +1394,9 @@ function updatePosition(){
   const duration=playbackEnd();
   const t=Math.min(duration,audio.currentTime);
   if(musicNodes)musicNodes.gain.gain.value=Math.max(0,Math.min(1,(duration-t)/.85));
-  if(activeTrack?.canVote)updateProjection(t);
+  if(activeTrack?.projected)updateProjection(t);
   if(activeTrack&&!activeTrack.finished&&audio.currentTime>=duration){
+    if(activeTrack.replay)return closePlayer();
     activeTrack.finished=true;
     audio.pause();
     playbackButton("Rejouer");
@@ -1372,6 +1414,7 @@ function updatePosition(){
 function seekTo(t){
   if(!activeTrack||$("pause").disabled)return;
   const point=Math.max(0,Math.min(playbackEnd(),t));
+  if(activeTrack.replay&&point>=playbackEnd())return closePlayer();
   activeTrack.finished=point>=playbackEnd();
   audio.currentTime=point;
   if(activeTrack.finished){audio.pause();playbackButton("Rejouer");}
@@ -1393,14 +1436,17 @@ audio.addEventListener("pause",()=>{
   player.classList.remove("is-playing");
   pauseProjection();
 });
-audio.addEventListener("ended",()=>{playbackButton("Rejouer");pauseProjection();});
+audio.addEventListener("ended",()=>{
+  if(activeTrack?.replay)return closePlayer();
+  playbackButton("Rejouer");pauseProjection();
+});
 audio.addEventListener("error",()=>{if(activeTrack&&audio.error)playerNotice("Piste indisponible. Appuyez sur lecture pour réessayer.");});
 $("seek").addEventListener("input",event=>{seekTo(Number(event.target.value));});
 $("volume").addEventListener("input",event=>{audio.volume=Number(event.target.value);event.target.style.setProperty("--pos",audio.volume*100+"%");});
 player.addEventListener("cancel",event=>{event.preventDefault();closePlayer();});
 player.addEventListener("click",async event=>{
   const control=event.target.closest("[data-control]")?.dataset.control;
-  if(control==="close")closePlayer();
+  if(control==="close"||control==="podium")closePlayer();
   if(control==="pause"){
     warmAudio();
     if(audio.paused){
@@ -1418,7 +1464,7 @@ player.addEventListener("click",async event=>{
   if(control==="stop"){audio.pause();seekTo(0);playbackButton("Lecture");}
   if(control==="rewind")seekTo(audio.currentTime-10);
   if(control==="forward"&&Number.isFinite(audio.duration))seekTo(audio.currentTime+10);
-  if(control==="vote"){
+  if(control==="vote"&&activeTrack?.canVote){
     audio.pause();
     if(await act("host",{action:"vote"})){
       if(player.open)closePlayer(true);

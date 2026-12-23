@@ -93,6 +93,20 @@ body[data-phase=awards] #scenery::before,body[data-phase=awards] #scenery::after
 .awards-keys{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px;margin:2.1vh 0}
 body #content .awards-keys button{font-size:clamp(14px,1.2vw,22px);padding:.7em 1.25em;min-height:44px}
 body #content .awards-keys .primary{background:linear-gradient(#fff3ac,#ffc64e);color:#351033;box-shadow:inset 0 1px white,0 4px #b96b26,0 0 22px #fbca5030}
+body #content .prize-show .awards-keys button{padding-inline:.9em;font-size:clamp(13px,1.17vw,22px)}
+body #content .awards-keys .prize-listen{
+  display:inline-flex;align-items:center;gap:.58em;
+  color:#151131;background:linear-gradient(#bffff0,#72efce);
+  box-shadow:inset 0 1px white,0 4px #239c86,0 0 22px #65f5d42b
+}
+.prize-listen::before{content:"";border-block:.41em solid transparent;border-left:.67em solid currentColor}
+#prize-team{display:block;width:min(100%,24em);min-height:44px;margin-top:1.5dvh;padding:.4em .8em;font-size:clamp(14px,1.2vw,22px)}
+@media(orientation:landscape){
+  .prize-show .awards-keys{width:max-content;max-width:50vw;gap:.75vw}
+}
+@media(orientation:portrait){
+  #prize-team{margin-inline:auto}
+}
 .gold-rain{position:absolute;inset:-25vh -10vw 0;overflow:clip;pointer-events:none;z-index:-1}
 .gold-rain i{position:absolute;left:var(--x);width:8px;height:18px;background:linear-gradient(130deg,#fffdec,#fabb40 60%,#a7560a);opacity:0}
 @media(prefers-reduced-motion:no-preference){

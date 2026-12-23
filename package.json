@@ -16,6 +16,6 @@
     "test": "node --test tests/*.test.mjs",
     "test:roulette": "node test/roulette.cjs 1280x720 1920x1080 1024x768",
     "test:stage": "node test/stage-fit.cjs 1280x720 1024x768 1366x600 1920x1080 390x844 844x390",
-    "test:browser": "node test/attendance.cjs && node test/round.cjs && node test/studio.cjs && node test/audio.cjs && node test/check-music.cjs && node test/prize-audio.cjs && node test/encore.cjs && node test/responsive.cjs && node test/concert.cjs && npm run test:stage && npm run test:roulette"
+    "test:browser": "node test/attendance.cjs && node test/round.cjs && node test/studio.cjs && node test/audio.cjs && node test/check-music.cjs && node test/prize-audio.cjs && node test/prize-replay.cjs && node test/encore.cjs && node test/responsive.cjs && node test/concert.cjs && npm run test:stage && npm run test:roulette"
   }
 }

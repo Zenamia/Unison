@@ -27,6 +27,8 @@ Deux équipes inscrites et connectées sont nécessaires pour lancer la roulette
 7. Lancer les titres prêts depuis le grand écran. La diffusion dure une minute. Les basses pilotent les enceintes et l’éclairage. Les paroles suivent les repères du morceau ou, à défaut, une estimation. Pendant l’écoute, chaque équipe peut envoyer chaque réaction une fois. Le grand écran affiche les icônes et les compteurs reçus ensemble, avec une brève vibration de la scène. La réduction des animations conserve les compteurs et désactive les vibrations. L’animateur ouvre et ferme le vote de 0 à 10 sans limite de temps.
 8. Lancer les **Unisson Music Awards**. L’animateur déclenche chaque place. Le bronze (3,5 s), l’argent (4 s) et le grand prix (5,2 s) ont chacun un roulement et une fanfare. La révélation du nom et de la note se fait automatiquement au terme du roulement. Les ex æquo partagent la même marche et les places sans équipe sont ignorées. Les prix spéciaux issus des réactions apparaissent dans le classement final sans modifier les moyennes. Le prix du featuring crédite aussi l’équipe qui a proposé la phrase.
 
+Sur chaque marche révélée, **Écouter leur chanson** relance la minute de concert avec les paroles. En cas d’égalité, choisir l’équipe dans la liste. **Retour au podium** ou la fin du morceau ramène à la même place, sans rouvrir les votes ni modifier les scores.
+
 ## Pendant le direct
 
 - Laisser le grand écran connecté. Les demandes restent enregistrées dans Supabase. Les consultations de la salle déclenchent le traitement en arrière-plan. Si tous les écrans sont fermés, le suivi reprend à la prochaine connexion.

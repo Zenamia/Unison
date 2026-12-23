@@ -95,7 +95,10 @@
           <button type="button" class="secondary" data-control="stop" aria-label="Arrêter" title="Arrêter">Arrêter</button>
         </div>
         <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step=".01" value=".8"></label>
-        <div class="player-footer"><button type="button" class="primary" data-control="vote" id="start-rating" hidden>Ouvrir le vote</button></div>
+        <div class="player-footer">
+          <button type="button" class="primary" data-control="vote" id="start-rating" hidden>Ouvrir le vote</button>
+          <button type="button" class="primary" data-control="podium" id="prize-return" hidden>Retour au podium</button>
+        </div>
         <p class="player-notice" role="status" hidden></p>
       </div>
     </div>

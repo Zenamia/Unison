@@ -89,10 +89,10 @@ const medals={3:"Bronze",2:"Argent",1:"Or"};
 export function ceremony(state,host,button,pending){
   const {award,index,next,place=award?.place}=state.ceremony;
   const cue=next==="Grand prix"?"Révéler le grand prix":next?"Révéler la "+next.toLowerCase():"Voir le classement";
-  const controls=host?'<div class="awards-keys">'+button(cue,"revealPrize",{value:index})+
+  const controls=(listen="")=>host?'<div class="awards-keys">'+button(cue,"revealPrize",{value:index})+listen+
     button("Retour à la playlist","reopenShow",{kind:"secondary"})+'</div>':"";
   if(index<0)return '<section class="award-scene gala-start">'+pose(2)+
-    '<div><p class="gig-kicker">La cérémonie</p><h1>Unisson<br><em>Music Awards</em></h1><p>Le podium de la soirée</p>'+controls+'</div></section>';
+    '<div><p class="gig-kicker">La cérémonie</p><h1>Unisson<br><em>Music Awards</em></h1><p>Le podium de la soirée</p>'+controls()+'</div></section>';
   const number=place?place+'<sup>'+(place===1?"er":"e")+'</sup>':"";
   const label='<p class="gig-kicker">Unisson Music Awards</p>';
   if(pending||!award)return `<section class="award-scene prize-roll" data-place="${place}" role="status">
@@ -104,6 +104,10 @@ export function ceremony(state,host,button,pending){
   const names=award.ids.map(id=>'<bdi>'+safe(state.teams.find(t=>t.id===id)?.name)+'</bdi>');
   const many=names.length>1;
   const artwork=many?pose(3):avatarPortrait(team?.avatar)+pose(place===1?3:7);
+  const playable=host?award.ids.map(id=>state.teams.find(t=>t.id===id)).filter(t=>t?.tracks&&!t.released):[];
+  const picker=playable.length>1?'<select id="prize-team" aria-label="Équipe à écouter">'+
+    playable.map(t=>'<option value="'+safe(t.id)+'">'+safe(t.name)+'</option>').join("")+'</select>':"";
+  const listen=playable.length?button("Écouter leur chanson","listenPrize",{team:playable[0].id,kind:"secondary prize-listen"}):"";
   return `<section class="award-scene prize-show${many?" shared-prize":""}" data-place="${place}" role="status">
     <div class="gold-rain" aria-hidden="true">${'<i></i>'.repeat(28)}</div>
     <div class="prize-disc">${artwork}</div>
@@ -112,6 +116,6 @@ export function ceremony(state,host,button,pending){
       <h1 class="prize-name">${names.join(" <b>·</b> ")}</h1>
       ${!many&&team?.title?'<p class="prize-title" dir="auto">'+safe(team.title)+'</p>':""}
       <strong class="gold-score">${place?Number(award.average).toLocaleString("fr-FR")+" / 10":award.points+" réactions"}</strong>
-      ${controls}
+      ${picker}${controls(listen)}
     </div></section>`;
 }

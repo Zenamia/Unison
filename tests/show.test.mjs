@@ -224,6 +224,13 @@ test("Tied reactions award all eligible teams and skip a featuring without an ac
   assert.equal(g.room.distinctions[0].key,"laugh");
   assert.equal(g.room.awards[0].place,1);
   assert.deepEqual(g.room.distinctions[0].ids,[a.id,b.id]);
+  b.tracks[0].cues=[{text:"Le refrain de B",start:10,end:15}];
+  g.hostAction("revealPrize",{index:-1});
+  g.room.revealAt=Date.now()-1;
+  const host=g.stateFor(true);
+  assert.deepEqual(host.ceremony.performances[b.id].cues,b.tracks[0].cues);
+  assert.equal(host.target,a.id);
+  assert.equal(g.stateFor(false,a).ceremony.performances,undefined);
 });
 
 test("Returning to the launch sequence preserves registrations and rejects stale taps",()=>{
