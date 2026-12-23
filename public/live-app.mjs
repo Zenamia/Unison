@@ -455,13 +455,14 @@ function studioBrief(me){
   const lyrics=brief.mode==="lyrics";
   const genres=styles.filter(s=>s.id!==me.choices.style).map(s=>'<option value="'+s.id+'" '+(s.id===brief.fusion?'selected':'')+'>'+safe(s.label)+'</option>').join("");
   return '<form id="write-form" class="stack" '+(me.draft?"hidden":"")+'>'+
-    '<div class="ticket-title"><p class="eyebrow">Les paroles</p><h2 tabindex="-1">Écrivez votre tube</h2></div>'+
+    '<div class="ticket-title"><p class="eyebrow">Les paroles</p><h2 tabindex="-1">Écrivez votre tube</h2>'+
+    '<p class="studio-hint">Quelques mots suffisent. Vous pouvez aussi laisser Unisson s’inspirer de votre équipe.</p></div>'+
     '<fieldset class="studio-mode"><legend>Point de départ</legend>'+
     '<label><input type="radio" name="mode" value="keywords" '+(!lyrics?'checked':'')+'><span>Nos idées</span></label>'+
     '<label><input type="radio" name="mode" value="lyrics" '+(lyrics?'checked':'')+'><span>Nos paroles</span></label></fieldset>'+
     '<label class="studio-copy"><span class="idea-prompt">Une anecdote, des mots-clés…</span>'+
     '<span class="song-prompt">Vos paroles, même incomplètes</span>'+
-    '<textarea name="text" rows="4" dir="auto" required maxlength="900" placeholder="Vendredi, on a retrouvé le badge de Samir dans la boîte à gâteaux…">'+safe(brief.text)+'</textarea></label>'+
+    '<textarea name="text" rows="4" dir="auto" maxlength="900" placeholder="Vendredi, on a retrouvé le badge de Samir dans la boîte à gâteaux…">'+safe(brief.text)+'</textarea></label>'+
     '<label class="studio-extra">Mélanger avec un autre style <small>(facultatif)</small><select name="fusion"><option value="">Garder le style du public</option>'+genres+'</select></label>'+
     '<div class="ticket-foot"><button class="primary" type="submit">Préparer les paroles</button>'+
     (me.draft?'<button type="button" class="studio-return" data-action="show-draft">Retour aux paroles</button>':'')+'</div></form>';
@@ -489,11 +490,12 @@ function studio(me){
   const draft=me.draft;
   const split=draft?.split??Math.ceil((draft?.verse.length??0)/2);
   const edit=draft?'<form class="stack" id="generate-form">'+
-    '<div class="ticket-title"><p class="eyebrow">Avant la mise en musique</p><h2 tabindex="-1">Validez les paroles</h2></div>'+
-    '<label>Titre<input required dir="auto" name="title" maxlength="75" value="'+safe(draft.title)+'"></label>'+
-    '<label>Couplet 1<textarea dir="auto" required name="verse" rows="4">'+safe(draft.verse.slice(0,split).join("\n"))+'</textarea></label>'+
-    '<label>Refrain<textarea dir="auto" required name="chorus" rows="3">'+safe(draft.chorus.join("\n"))+'</textarea></label>'+
-    '<label>Couplet 2<textarea dir="auto" required name="verse2" rows="4">'+safe(draft.verse.slice(split).join("\n"))+'</textarea></label>'+
+    '<div class="ticket-title"><p class="eyebrow">Avant la mise en musique</p><h2 tabindex="-1">Validez les paroles</h2>'+
+    '<p class="studio-hint">Unisson complète vos paroles à partir de vos idées et garde la phrase imposée dans le refrain.</p></div>'+
+    '<label>Titre<input dir="auto" name="title" maxlength="75" value="'+safe(draft.title)+'"></label>'+
+    '<label>Couplet 1<textarea dir="auto" name="verse" rows="4">'+safe(draft.verse.slice(0,split).join("\n"))+'</textarea></label>'+
+    '<label>Refrain<textarea dir="auto" name="chorus" rows="3">'+safe(draft.chorus.join("\n"))+'</textarea></label>'+
+    '<label>Couplet 2<textarea dir="auto" name="verse2" rows="4">'+safe(draft.verse.slice(split).join("\n"))+'</textarea></label>'+
     '<div class="ticket-foot"><button class="primary" type="submit">Valider et générer la chanson</button>'+
     '<button type="button" class="studio-return" data-action="show-brief">Revoir nos idées</button></div></form>':"";
   const restore=me.revising?'<div class="buttons">'+button("Garder notre chanson","restore",{kind:"secondary"})+'</div>':"";

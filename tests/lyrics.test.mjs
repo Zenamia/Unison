@@ -18,7 +18,7 @@ const french = {
     "Lina présente la boîte au lecteur",
     "Et la porte applaudit",
   ],
-  chorus:["Les chaises font les chœurs","Bip bip, ouvrez aux gourmands"],
+  chorus:["Les chaises font les chœurs","Bip bip, ouvrez aux gourmands","La cannelle retient son souffle","Et la serrure bat des dents"],
 };
 const arabic = {
   title:"بطاقة في علبة الحلوى",
@@ -34,7 +34,7 @@ const arabic = {
     "رفعت لينا العلبة نحو القارئ",
     "ففتح الباب قبل أول لقمة",
   ],
-  chorus:["حتى القهوة ترقص","افتح يا باب لعشاق الحلوى"],
+  chorus:["حتى القهوة ترقص","افتح يا باب لعشاق الحلوى","أول لقمة من نصيب الحارس","والباقي لكل من انتظر معنا"],
 };
 
 function studio(song,writing=true){
@@ -145,7 +145,7 @@ test("A wrong-language answer is retried, keeping the audience's French phrase i
   assert.equal(team.job.type,"lyrics");
 });
 
-test("Complete lyrics can be reviewed offline and a changed mandatory phrase blocks generation",t=>{
+test("Complete lyrics can be reviewed offline and a changed hook is restored before music",t=>{
   const mock=t.mock.method(globalThis,"fetch",async()=>{throw Error("Unexpected network call")});
   const {engine,team}=studio(french,false);
   const text=["Couplet 1",...french.verse1,"Refrain",...french.chorus,"Couplet 2",...french.verse2].join("\n");
@@ -155,14 +155,16 @@ test("Complete lyrics can be reviewed offline and a changed mandatory phrase blo
   assert.deepEqual(team.draft.verse,[...french.verse1,...french.verse2]);
   assert.deepEqual(team.draft.chorus,french.chorus);
   const approved=approval(team.draft);
-  assert.throws(()=>engine.handleTeam("generate",team,{...approved,chorus:approved.chorus.replace("chaises","tables")}),/phrase imposée/);
-  assert.equal(team.job,undefined);
+  const edit=structuredClone(team);
+  engine.handleTeam("generate",edit,{...approved,chorus:approved.chorus.replace("chaises","tables")});
+  assert.equal(edit.job.type,"lyrics");
+  assert.equal(edit.job.input.approved,true);
   engine.handleTeam("generate",team,approved);
   assert.equal(team.job.type,"music");
   assert.equal(mock.mock.callCount(),0);
 });
 
-test("A failed writing job returns the original brief only to its own tablet",async t=>{
+test("A failed writing service falls back to a private, editable draft",async t=>{
   t.mock.method(console,"warn",()=>{});
   t.mock.method(globalThis,"fetch",async()=>new Response(null,{status:403}));
   const {room,team}=studio(french);
@@ -182,7 +184,8 @@ test("A failed writing job returns the original brief only to its own tablet",as
   await Promise.all(pending);
   const restored=createEngine(saved);
   const owner=restored.stateFor(false,restored.byToken(team.token)).me;
-  assert.equal(owner.work,"error");
+  assert.equal(owner.work,"draft");
+  assert.ok(owner.draft.chorus.includes(team.choices.phrase));
   assert.deepEqual(owner.brief,{...input,mode:"lyrics"});
   const states=[restored.stateFor(true,null),restored.stateFor(false,null),restored.stateFor(false,restored.byToken(other.token))];
   for(const state of states)assert.equal(JSON.stringify(state).includes(input.text),false);

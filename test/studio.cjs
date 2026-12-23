@@ -31,7 +31,7 @@ const state={host:false,me,teams:[{id:"one",name:me.name}],phase:"studio",id:"fi
         if(req.method()==="POST"){
           posts.push(req.postDataJSON());
           state.rev++;
-          Object.assign(me,{work:"draft",draft,error:null});
+          Object.assign(me,{work:posts.at(-1).action==="generate"?"writing":"draft",draft,error:null});
         }
         return route.fulfill({json:{...state,time:Date.now()}});
       }
@@ -53,6 +53,9 @@ const state={host:false,me,teams:[{id:"one",name:me.name}],phase:"studio",id:"fi
     }
     await page.locator(".studio-mode span").last().tap();
     assert.equal(await text.inputValue(),brief);
+    await text.fill("");
+    assert.ok(await text.evaluate(t=>t.form.checkValidity()),"Team and audience inputs are sufficient");
+    await text.fill(brief);
     await page.locator("#write-form .primary").tap();
     await page.locator("#generate-form").waitFor();
     assert.equal(posts.length,1);
@@ -64,7 +67,14 @@ const state={host:false,me,teams:[{id:"one",name:me.name}],phase:"studio",id:"fi
     assert.equal(await page.locator("[name=title]").inputValue(),"Mon titre");
     assert.ok((await page.locator("[name=chorus]").inputValue()).includes(phrase));
     assert.equal(posts.length,1);
+    assert.match(await page.locator("#generate-form .studio-hint").textContent(),/complète .*phrase imposée/);
+    for(const name of ["title","verse2","chorus"])await page.locator('[name="'+name+'"]').fill("");
+    await page.locator("[name=verse]").fill("Lina");
+    await page.locator("#generate-form .primary").tap();
+    await page.locator(".studio-busy").waitFor();
+    assert.equal(posts.length,2);
+    assert.deepEqual(posts[1],{action:"generate",title:"",verse:"Lina",verse2:"",chorus:""});
     assert.deepEqual(errors,[]);
-    console.log("Studio OK • 5 tailles, saisie conservée, titre non repliable, relecture avant envoi");
+    console.log("Studio OK • 5 tailles, saisie conservée et envoi en une fois avec un seul mot");
   }finally{await br.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

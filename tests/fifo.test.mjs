@@ -13,7 +13,7 @@ const verse=[
   "Enfin le portillon se décide",
   "Les voyageurs applaudissent dans le couloir",
 ];
-const chorus=["Le badge à la cannelle","Ouvrez la porte aux gourmands"];
+const chorus=["Le badge à la cannelle","Ouvrez la porte aux gourmands","La boîte revient en dansant","Et le parfum nous rappelle"];
 function approval(i){
   return {action:"generate",title:"Titre "+i,verse:verse.slice(0,4).join("\n"),verse2:verse.slice(4).join("\n"),chorus:chorus.join("\n")};
 }
@@ -105,7 +105,10 @@ test("generation shows neutral progress and reserves provider diagnostics for th
   const other=(await f.request(undefined,1)).state;
   assert.match(other.me.error,/régie/);
   assert.doesNotMatch(JSON.stringify([player,other]),/Suno|Kie/i);
-  assert.match((await f.request()).state.teamErrors[other.me.id],/Kie/);
+  const host=(await f.request()).state;
+  assert.match(host.teamErrors[other.me.id],/Kie/);
+  assert.equal(f.room.teams[1].lastMusicAttempt.taskId,"1");
+  assert.doesNotMatch(JSON.stringify([host,player,other]),/lastMusicAttempt|taskId/);
 });
 
 test("a saved room keeps its songs and translates only legacy provider feedback",()=>{
@@ -119,11 +122,12 @@ test("a saved room keeps its songs and translates only legacy provider feedback"
   const host=engine.stateFor(true);
   assert.equal(host.teams[0].progress,"Votre chanson prend vie…");
   assert.equal(engine.stateFor(false,active).me.draft.title,"Suno mon ami");
-  for(const [team,reason] of [[short,/60 secondes/],[mismatch,/diffèrent/]]){
+  for(const [team,reason] of [[short,/enrichira/],[mismatch,/diffèrent/]]){
     const player=engine.stateFor(false,team);
-    assert.equal(player.me.error,host.teamErrors[team.id]);
-    assert.match(player.me.error,reason);
-    assert.doesNotMatch(player.me.error,/Suno/i);
+    if(team===short)assert.equal(player.me.error,null);
+    else assert.equal(player.me.error,host.teamErrors[team.id]);
+    assert.match(host.teamErrors[team.id],reason);
+    assert.doesNotMatch(player.me.error??"",/Suno/i);
     assert.equal(player.teams[0].progress,"Votre chanson prend vie…");
   }
 });
@@ -341,4 +345,21 @@ test("studio stays open for unfinished work during playback and rating, but a pl
     }
   }
   assert.equal(others[2].job.stage,"queued");
+});
+
+test("30 one-line approvals with no remote writer keep FIFO and generate once per team",async t=>{
+  const f=live(t,30);
+  const order=Array.from({length:30},(_,i)=>29-i);
+  const submit=i=>f.request({action:"generate",title:"Titre "+i,verse:"Le badge de Lina",verse2:"",chorus:""},i);
+  const responses=await Promise.all([...order,29,28,0].map(submit));
+  assert.ok(responses.every(r=>r.status===200));
+  await f.drain();
+  for(const i of order)f.completed.add(i);
+  for(let step=0;step<65&&f.stored.length<30;step++){
+    assert.ok(f.room.teams.filter(t=>t.job?.type==="music"&&t.job.stage!=="queued").length<=2);
+    await f.tick(4);
+  }
+  assert.deepEqual(f.sent,order);
+  assert.equal(f.stored.length,30);
+  assert.ok(f.room.teams.every(t=>t.work==="done"&&t.draft.verse.includes("Le badge de Lina")&&t.draft.chorus.includes(chorus[0])));
 });

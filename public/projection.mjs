@@ -62,7 +62,7 @@ export function startProjection(performance,duration=60,reactions={}){
     video.src="/loops/"+previousClip+".mp4";
   }
   cues=(performance?.cues??[]).filter(cue=>cue?.text&&Number.isFinite(cue.start)&&cue.start<duration);
-  if(!cues.length)cues=estimatedCues(performance?.lines??[],duration);
+  if(!cues.length)cues=estimatedCues(performance?.lines??[],Math.min(performance?.vocalSeconds??duration,duration));
   captions.hidden=!cues.length;
   currentIndex=started=undefined;
   updateProjection(0);
