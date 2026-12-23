@@ -419,3 +419,50 @@ body[data-view=screen] #content .screen-controls .buttons {margin:0;gap:6px}
   body[data-view=screen] #content .rank-list .score-card > div {display:grid;justify-content:start}
   body[data-view=screen] #content .rank-list .score-card .muted {margin-inline-start:42px}
 }
+
+/* Attendance belongs to the lobby, separate from the players' headcount. */
+#team-setting-hint {
+  font-size:.88rem;font-weight:540;line-height:1.4;color:var(--lav);
+}
+.lobby-board .stage-team-card.offline {opacity:.72}
+.lobby-board .stage-team-card.offline small {color:#ffce94}
+#launch-check {
+  --pad:clamp(22px,3vw,54px);
+  width:min(91vw,clamp(660px,56vw,1100px));
+  padding:0;max-width:none;max-height:96dvh;
+  margin:auto;color:var(--milk);
+  border:1px solid #ae99cd80;border-radius:clamp(22px,2.3vw,38px);
+  background:radial-gradient(ellipse at left center,#4c236a 0,transparent 60%),#1d1536;
+  box-shadow:var(--frame),0 0 0 6px #c58cff15;
+}
+#launch-check::backdrop {background:#100923cb;backdrop-filter:blur(9px)}
+.launch-body {
+  display:grid;grid-template-columns:27% minmax(0,1fr);
+  align-items:center;gap:clamp(14px,1.8vw,36px);padding:var(--pad);
+}
+.launch-body>img {width:100%;height:auto;object-fit:contain}
+.launch-label {font:800 clamp(12px,1vw,21px)/1.2 var(--font);letter-spacing:.13em;text-transform:uppercase;color:var(--honey)}
+#launch-question {font-size:clamp(29px,3vw,60px);margin:.22em 0 .5em}
+#launch-count {font:800 clamp(19px,1.58vw,31px)/1.2 var(--display);color:var(--mint)}
+#launch-help {margin-top:.53em;font-size:clamp(15px,1.2vw,24px);color:var(--lav);text-wrap:pretty}
+.launch-actions {display:flex;grid-column:1/-1;gap:1.1em;justify-content:flex-end}
+.launch-actions button {font-size:clamp(17px,1.35vw,28px);min-height:46px}
+@media(max-width:620px) and (orientation:portrait){
+  .launch-body {grid-template-columns:1fr;text-align:center;gap:1rem}
+  .launch-body>img {width:min(33vw,18dvh);margin:auto}
+  .launch-actions {display:grid;gap:12px}
+  .launch-actions button {padding:.65em}
+}
+@media(max-height:460px){
+  #launch-check {--pad:16px}
+  .launch-body {grid-template-columns:23% minmax(0,1fr);gap:12px}
+  #launch-question {font-size:24px;margin:.2em 0}
+  #launch-count {font-size:17px}
+  #launch-help {font-size:14px}
+  .launch-actions {justify-content:center}
+  .launch-actions button {min-height:42px;padding:.5em 1em;font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #launch-check[open] {animation:reset-open .34s cubic-bezier(.18,.78,.2,1) both}
+  #launch-check[open]::backdrop {animation:reset-dim .2s ease-out}
+}

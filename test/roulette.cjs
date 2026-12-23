@@ -16,7 +16,8 @@ const mime={".html":"text/html",".css":"text/css",".mjs":"application/javascript
 async function verify(browser,size,animate){
   const {questions}=await import("../public/live-data.mjs");
   const {createEngine,newRoom}=await import("../lib/room.mjs");
-  const e=createEngine(newRoom());
+  const online=new Map();
+  const e=createEngine(newRoom(),{online});
   e.hostAction("open",{});
   names.forEach((name,i)=>e.join({name,members:4,avatar:i}));
   const [width,height]=size.split("x").map(Number);
@@ -38,6 +39,7 @@ async function verify(browser,size,animate){
   const refresh=()=>page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
   const seen=new Set();
   for(let n=30;n>=1;n--){
+    for(const team of e.room.teams)online.set(team.id,Date.now());
     e.hostAction("draw",{});
     const winner=e.teamBy(e.room.round.team);
     assert(!seen.has(winner.id),"an assigned team was drawn a second time");

@@ -6,16 +6,22 @@ Jeu musical francophone et arabophone pour 2 à 30 équipes, avec une tablette o
 | --- | --- |
 | [Grand écran](https://unisson-game.vercel.app/ecran) | Sound Check, inscriptions, roulette, questions, concert, vote et Music Awards |
 | [Tablette](https://unisson-game.vercel.app/jouer) | Nom, effectif, avatar, photo facultative, missions, création, réactions et note de 0 à 10 |
-| [Régie](https://unisson-game.vercel.app/regie) | Suivi des connexions, de la file et des votes, capacité totale, durée par question |
+| [Régie](https://unisson-game.vercel.app/regie) | Suivi des connexions, de la file et des votes, nombre d’équipes attendues, durée par question |
 
 Le grand écran et la régie demandent le code d’animation. Les deux vues permettent de réinitialiser la salle après confirmation. Une remise à zéro concerne toutes les équipes.
 
+## Lancement de la roulette
+
+Dans la régie, **Équipes attendues** accepte un nombre de 2 à 30 ou peut rester vide. Ce nombre sert à prévenir l’animateur en cas d’absences. Les inscriptions restent possibles jusqu’à 30 équipes. L’effectif de chaque équipe est toujours renseigné à l’inscription et le total reste visible en régie.
+
+Deux équipes inscrites et connectées sont nécessaires pour lancer la roulette. Au premier lancement, la salle demande confirmation s’il manque au moins deux équipes et au moins 25 % des équipes prévues. Pour 10 équipes prévues, 8 connectées suffisent à démarrer directement. Avec 3 connectées, l’animateur choisit entre **Attendre** et **Lancer quand même**. La même vérification s’applique au tirage automatique depuis les inscriptions. Une tablette déconnectée garde son inscription et revient dans le tirage suivant après reconnexion si elle n’est pas encore passée.
+
 ## Déroulé
 
-1. Afficher le grand écran et faire scanner le QR code par une tablette par équipe. Les tablettes attendent le signal. Si les inscriptions sont déjà ouvertes, **Commandes animateur → Retour au lancement** permet de rejouer l’intro en gardant les équipes inscrites.
+1. Afficher le grand écran et faire scanner le QR code par une tablette par équipe. Le DJ accueille les joueurs avec un message d’attente jusqu’au signal de l’animateur. Si les inscriptions sont déjà ouvertes, **Commandes animateur → Retour au lancement** permet de rejouer l’intro en gardant les équipes inscrites.
 2. Appuyer sur **Commencer**. Le DJ lance le Sound Check de Casablanca. Les équipes tapent quatre fois en rythme pour faire monter la musique. L’animateur décide quand ouvrir les inscriptions, même si la jauge n’est pas pleine.
 3. Chaque équipe choisit son nom, son effectif et un avatar. La photo est facultative. Un accord permet de transmettre la photo à Kie pour créer une pochette IA dès que le style est connu. Un second accord, après aperçu, permet de projeter la version retenue. En attendant ou sans autorisation de projection, la scène utilise l’avatar.
-4. La roulette tire une équipe à la fois parmi les équipes restantes. Elle affiche leurs portraits jusqu’à 12 équipes, puis des numéros associés à un répertoire de noms. L’animateur peut aussi attribuer les contraintes des équipes restantes en une fois.
+4. La roulette tire une équipe à la fois parmi les équipes encore en lice et connectées. Elle affiche leurs portraits jusqu’à 12 équipes, puis des numéros associés à un répertoire de noms. L’animateur peut aussi attribuer les contraintes des équipes restantes en une fois.
 5. Les autres équipes ont par défaut 30 secondes par question. Elles choisissent le style musical, proposent une phrase imposée puis votent pour le français ou l’arabe. Chaque tablette peut personnaliser l’une des quatre suggestions aléatoires ou saisir sa propre phrase. Le tirage se fait parmi les envois. Pendant ce temps, l’équipe sélectionnée raconte sa fierté, une anecdote et un détail marquant. Ces réponses privées alimentent son brouillon.
 6. En studio, chaque équipe complète ses idées ou saisit ses paroles. Elle vérifie le titre, les deux couplets et le refrain avant de valider une seule fois. La rédaction passe par Vercel AI Gateway avec un second modèle en cas d’échec. Le serveur demande ensuite une chanson à Suno via Kie. Si le fournisseur renvoie plusieurs prises, Unisson conserve une seule version admissible d’au moins 60 secondes.
 7. Lancer les titres prêts depuis le grand écran. La diffusion dure une minute. Les basses pilotent les enceintes et l’éclairage. Les paroles suivent les repères du morceau ou, à défaut, une estimation. Les réactions des autres équipes animent la scène. L’animateur ouvre et ferme le vote de 0 à 10 sans limite de temps.

@@ -8,7 +8,8 @@ const mime={".html":"text/html",".css":"text/css",".mjs":"application/javascript
 
 async function verify(browser){
   const {createEngine,newRoom}=await import("../lib/room.mjs");
-  const game=createEngine(newRoom());
+  const online=new Map();
+  const game=createEngine(newRoom(),{online});
   game.hostAction("open",{});
   const teams=["Kawa Club","Atlas"].map((name,avatar)=>game.byToken(game.join({name,avatar,members:4})));
   const errors=[];
@@ -24,6 +25,7 @@ async function verify(browser){
       if(pathname.startsWith("/api/live/")){
         const host=request.headers()["x-live-host"]==="fixture";
         const current=game.byToken(request.headers()["x-live-team"]);
+        if(current)online.set(current.id,Date.now());
         if(request.method()==="POST"){
           const body=request.postDataJSON();
           if(host)game.hostAction(body.action,body);

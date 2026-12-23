@@ -1,6 +1,17 @@
 import { avatarNames } from "./avatar-data.mjs";
 
+export const minTeams=2;
 export const maxTeams=30;
+
+// The forecast guides the first draw. It is neither an enrolment limit
+// nor a quorum. Only the tablets with a current connection count.
+export function launchStatus(teams,expectedTeams){
+  const connected=teams.filter(t=>t.online&&!t.released).length;
+  const expected=expectedTeams??null;
+  const missing=expected===null?0:Math.max(0,expected-connected);
+  return {connected,expected,missing,confirm:missing>=2&&missing*4>=expected};
+}
+
 export const maxMembers=80;
 export const maxParticipants=maxTeams*maxMembers;
 export const avatars = avatarNames;

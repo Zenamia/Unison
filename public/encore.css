@@ -11,11 +11,29 @@
 .gig-invite small,#pad-count{font-size:.63em;display:block;margin-top:.5em;color:#e9dafa}
 #pad-count{color:var(--mint)}
 body #content .gig-pitch .primary{min-width:min(25vw,390px);font-size:clamp(17px,min(2.1vw,3.35vh),38px);padding:.5em 1.7em}
-body[data-view=team][data-phase=closed] .topbar{visibility:hidden}
 .dj-speech{position:relative;background:#fff8e9;margin:2vh 0;padding:min(2.2vw,3.5vh);border-radius:2.3vw;box-shadow:0 .65vh 0 #ffba69,0 1.15vh 0 #a93576,0 2.6vh 6vh #17072177}
 .dj-speech::before{content:"";position:absolute;left:-2.4vw;top:43%;border:1.35vw solid transparent;border-right-color:#fff8e9}
 .dj-speech h1{margin:0;color:#2a0a42;font-size:clamp(27px,min(3.85vw,6.35dvh),78px);line-height:1.035;text-wrap:initial}
 .dj-speech em{color:#b21766}
+.standby .dj-speech p {
+  font-size:clamp(15px,min(1.6vw,3.1dvh),30px);
+  line-height:1.36;color:#4b2d5e;text-wrap:balance;margin-top:.8em;
+}
+.standby-meter {
+  display:inline-flex;gap:.14em;align-items:center;height:1.03em;
+  margin-right:.65em;vertical-align:-.1em;color:var(--mint);
+}
+.standby-meter i {background:currentColor;border-radius:1em;width:.17em;height:100%;transform:scaleY(.45)}
+.standby-meter i:nth-child(even) {transform:scaleY(.72)}
+.standby-meter i:nth-child(3) {transform:none}
+@media(prefers-reduced-motion:no-preference) {
+  .standby-meter i {animation:standby-level .75s ease-in-out infinite alternate}
+  .standby-meter i:nth-child(2) {animation-delay:-.54s}
+  .standby-meter i:nth-child(3) {animation-delay:-.95s}
+  .standby-meter i:nth-child(4) {animation-delay:-.22s}
+  .standby-meter i:nth-child(5) {animation-delay:-.68s}
+  @keyframes standby-level {from{transform:scaleY(.26)}to{transform:scaleY(1)}}
+}
 .power-track{margin-top:4.5vh;background:#0e092bc9;box-shadow:0 0 0 1px #dcb6ff59;border-radius:50px;overflow:hidden;padding:5px}
 .power-track i{transform:scaleX(0);display:block;border-radius:40px;height:2.3vh;transform-origin:left;transition:transform .45s ease;background:linear-gradient(90deg,#55e6ef,#7cf4cf 45%,#ffed68 78%,#ff8088)}
 #energy,#hits{margin:1.5vh 0 2vh;font-size:clamp(16px,1.5vw,25px)}
@@ -113,7 +131,7 @@ body #content .awards-keys .primary{background:linear-gradient(#fff3ac,#ffc64e);
 /* Full stage scenes on /jouer share the available width with their grid.
    Only the forms use the narrower reading column. Keep both device edges
    clear of the tap target, including after a landscape rotation. */
-body[data-view=team]:is([data-phase=soundcheck],[data-phase=awards]) #page {
+body[data-view=team]:is([data-phase=closed],[data-phase=soundcheck],[data-phase=awards]) #page {
   min-height:100dvh;
   padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
   padding-inline:max(env(safe-area-inset-left),env(safe-area-inset-right));
@@ -147,7 +165,7 @@ body[data-view=team] .award-scene .gold-rain {inset-inline:max(-10vw,calc(50% - 
   .tap .dj-speech h1 {font-size:clamp(20px,3.6vw,56px)}
 }
 @media(orientation:landscape) and (max-height:540px) {
-  body[data-view=team]:is([data-phase=soundcheck],[data-phase=awards]) .topbar {
+  body[data-view=team]:is([data-phase=closed],[data-phase=soundcheck],[data-phase=awards]) .topbar {
     min-height:36px;margin-top:2dvh;
   }
   body[data-view=team] #content:has(> :is(.sound-stage,.award-scene)) {padding:2dvh 0 4dvh}
@@ -166,6 +184,8 @@ body[data-view=team] .award-scene .gold-rain {inset-inline:max(-10vw,calc(50% - 
   body[data-view=team] #content:has(> :is(.sound-stage,.award-scene)) {padding:5dvh 0 4dvh}
   .sound-stage.tap,body[data-view=team] .award-scene {width:min(90%,650px);gap:2dvh}
   .tap .gig-star {width:min(46vw,26dvh)}
+  .standby .gig-star {width:min(59vw,33dvh)}
+  .standby .dj-speech p {font-size:clamp(15px,min(4.3vw,2.3dvh),27px)}
   .tap .gig-pitch {width:100%}
   .tap .dj-speech {padding:clamp(12px,2.25dvh,27px) 4vw}
   .tap .dj-speech h1 {font-size:clamp(21px,min(7.1vw,3.95dvh),40px)}
@@ -173,7 +193,7 @@ body[data-view=team] .award-scene .gold-rain {inset-inline:max(-10vw,calc(50% - 
   body[data-view=team] .award-scene .prize-name {font-size:min(9vw,6.7dvh)}
 }
 @media(orientation:portrait) and (max-height:700px) {
-  body[data-view=team]:is([data-phase=soundcheck],[data-phase=awards]) .topbar {margin-top:2.8dvh;min-height:40px}
+  body[data-view=team]:is([data-phase=closed],[data-phase=soundcheck],[data-phase=awards]) .topbar {margin-top:2.8dvh;min-height:40px}
   .tap .gig-star {width:min(42vw,23dvh)}
 }
 @media(max-height:530px){#content .score-mood .guest-dj{width:105px}}

@@ -32,7 +32,8 @@ function hostReset({player,act,notify}){
     const size=current.teams.length;
     const members=current.teams.reduce((sum,team)=>sum+team.members,0);
     count.textContent=size+" équipe"+(size===1?"":"s")+" · "+members+" personne"+(members===1?"":"s");
-    settings.textContent="Réglages conservés · "+current.settings.participants+" places · "+current.settings.seconds+" s par question";
+    const {expectedTeams,seconds}=current.settings;
+    settings.textContent="Réglages conservés · "+(expectedTeams?expectedTeams+" équipes attendues · ":"")+seconds+" s par question";
   }
 
   function ask(){

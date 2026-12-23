@@ -27,6 +27,18 @@ export function djLine(round){
 export function launchScreen(button){
   return '<section class="gig-intro"><div class="gig-star">'+pose(7)+'</div><div class="gig-pitch"><p class="gig-kicker">La Fabrique à tubes</p><h1>À vous de<br><em>jouer !</em></h1><div class="gig-invite"><img src="/live-qr.png" alt="QR code pour rejoindre le jeu" width="180" height="180"><div>Scannez pour jouer<small>'+safe(location.host)+'/jouer</small><span id="pad-count"></span></div></div>'+button("Commencer","startSound")+'</div></section>';
 }
+export function standby(){
+  return `<section class="standby sound-stage tap" aria-labelledby="standby-title">
+    <div class="gig-star">${pose(7)}</div>
+    <div class="gig-pitch">
+      <p class="gig-kicker"><span aria-hidden="true" class="standby-meter"><i></i><i></i><i></i><i></i><i></i></span>En coulisses</p>
+      <div class="dj-speech">
+        <h1 id="standby-title">Je chauffe<br><em>les platines !</em></h1>
+        <p>Gardez cette page ouverte. Le jeu démarre au signal de l’animateur.</p>
+      </div>
+    </div>
+  </section>`;
+}
 export function soundShow(host,button){
   return '<section class="sound-stage '+(host?"loud":"tap")+'"><div class="gig-star">'+pose(0)+'</div><div class="gig-pitch"><p class="gig-kicker">Sound Check</p><div class="dj-speech"><h1>Casablanca,<br>est-ce que vous êtes <span class="call-out">prêts à <em>faire du bruit ?</em></span></h1></div>'+
     (host?'<div class="power-track" role="progressbar" aria-label="Énergie de la salle" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="energy" role="status"></p>'+button("Ouvrir les inscriptions","open"):

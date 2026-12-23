@@ -1,8 +1,8 @@
-import {djLine,launchScreen,soundShow,mission,livePad,scoreMood,ceremony} from "./encore.mjs";
+import {standby,djLine,launchScreen,soundShow,mission,livePad,scoreMood,ceremony} from "./encore.mjs";
 import {avatarPicker,avatarPortrait} from "./avatars.mjs";
 import {setupAmbience} from "./ambience.mjs";
 import {posterPanel,mountPosterPanel,savePendingPoster,showTeamPoster,hideTeamPoster} from "./poster.mjs";
-import { languages, maxTeams, maxMembers, maxParticipants, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
+import { languages, minTeams, maxTeams, maxMembers, launchStatus, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
 
 import {pumpBass,pulseAudience,startProjection,updateProjection,playProjection,pauseProjection,endProjection} from "./projection.mjs";
 
@@ -56,7 +56,12 @@ const button = (label,action,{kind="primary",team="",value="",disabled=false}={}
   '<button class="'+kind+'" type="button" data-action="'+action+'" data-team="'+safe(team)+'" data-value="'+safe(value)+'" '+(disabled?"disabled":"")+'>'+safe(label)+'</button>';
 const findTeam = id => state.teams.find(team=>team.id===id);
 const teamActive = () => state.teams.filter(team=>!team.released);
-const waitingTeams = () => teamActive().filter(team=>!team.assigned);
+const attendance=()=>launchStatus(state.teams,state.settings.expectedTeams);
+function waitingTeams(){
+  // The wheel and its pointer must keep the same order for the whole spin.
+  if(state.phase==="spotlight"&&state.round.pool)return state.round.pool.map(findTeam).filter(Boolean);
+  return teamActive().filter(t=>!t.assigned&&(state.phase==="spotlight"||t.online));
+}
 const statusOf = team => team.queued?"Demande enregistrée":({waiting:"En attente",assigned:"Contraintes tirées",writing:"Écriture",draft:"Paroles à valider",generating:"En génération",done:"Morceau prêt",error:"À vérifier"})[team.work] || "En attente";
 const shortTime = n => {const t = Math.floor(n||0);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
 function setText(node,value){
@@ -118,14 +123,14 @@ function leadPlayer(){
 function teamCards(teams, registration=false){
   if(!teams.length)return '<p class="stage-empty">Scannez le QR code pour inscrire votre équipe.</p>';
   return '<div class="stage-teams" data-count="'+teams.length+'">'+teams.map(team=>{
-    const status=registration?(team.ready?"Prête à jouer":"S’inscrit"):statusOf(team);
-    const level=registration?(team.ready?100:22):(levels[team.work]??8);
-    return '<article class="stage-team-card" data-id="'+safe(team.id)+'"><header>'+avatarPortrait(team.avatar)+'<strong>'+safe(team.name)+'</strong></header><progress value="'+level+'" max="100" aria-label="'+safe(status)+'"></progress><small>'+safe(status)+'</small></article>';
+    const status=registration?(!team.online?"Hors ligne":team.ready?"Prête à jouer":"En préparation"):statusOf(team);
+    const level=registration?(!team.online?0:team.ready?100:22):(levels[team.work]??8);
+    return '<article class="stage-team-card'+(registration&&!team.online?' offline':'')+'" data-id="'+safe(team.id)+'"><header>'+avatarPortrait(team.avatar)+'<strong>'+safe(team.name)+'</strong></header><progress value="'+level+'" max="100" aria-label="'+safe(status)+'"></progress><small>'+safe(status)+'</small></article>';
   }).join("")+'</div>';
 }
 
 function listTeam(team,extra=""){
-  return '<div class="tile '+(!team.online?"offline ":"")+(team.released?"released":"")+'">'+avatarPortrait(team.avatar)+'<div><strong>'+safe(team.name)+'</strong><small>'+safe(team.members)+" "+(team.members===1?"personne":"personnes")+" · "+safe(team.released?"Libérée":extra||statusOf(team))+'</small></div></div>';
+  return '<div class="tile '+(!team.online?"offline ":"")+(team.released?"released":"")+'">'+avatarPortrait(team.avatar)+'<div><strong>'+safe(team.name)+'</strong><small>'+safe(team.members)+" "+(team.members===1?"personne":"personnes")+" · "+safe(team.released?"Libérée":(!team.online?"Hors ligne · ":"")+(extra||statusOf(team)))+'</small></div></div>';
 }
 function choicesFor(team){
   const ids=team?.choices;
@@ -141,12 +146,18 @@ function intro(open){
   return '<section class="opening stage-grid"><div class="home-art fabrique-host">'+robot("idle")+'</div><div class="pitch"><p class="eyebrow">Unisson</p><h1>La Fabrique<br><em>à tubes</em></h1><p class="lede">Le public choisit le style. Votre équipe écrit la chanson. La salle élit son tube.</p><div class="buttons">'+links+'</div></div></section>';
 }
 function home(){return intro(false);}
+function attendanceText({connected,expected}){
+  const count=connected+" équipe"+(connected<=1?" connectée":"s connectées");
+  return expected?count+" sur "+expected+" attendues":count;
+}
 function lobby(){
   const teams=teamActive();
-  const count=teams.filter(t=>t.ready).length;
-  const actions=button("Lancer la roulette","draw",{disabled:teams.length<2 || count!==teams.length})+
-    button("Tirage automatique","auto",{kind:"secondary",disabled:teams.length<2});
-  return '<section class="stage-board lobby-board">'+stageHeader("À vous de jouer !",count+' équipe'+(count<=1?" prête":"s prêtes")+' · '+state.participants+' / '+state.settings.participants+' participants',"appear")+teamCards(teams,true)+'<div class="stage-dock"><div class="join-sign"><img src="/live-qr.png?origin='+encodeURIComponent(location.origin)+'" width="120" height="120" alt="QR code pour rejoindre sur une tablette"><div class="link-box"><output dir="ltr">'+safe(location.origin+"/jouer")+'</output>'+button("Copier le lien tablettes","copy",{kind:"secondary"})+'</div></div><div class="buttons">'+actions+'</div></div></section>';
+  const stats=attendance();
+  const disabled=stats.connected<minTeams;
+  const summary=attendanceText(stats)+(disabled?" · Minimum 2":"");
+  const actions=button("Lancer la roulette","draw",{disabled})+
+    button("Tirage automatique","auto",{kind:"secondary",disabled});
+  return '<section class="stage-board lobby-board">'+stageHeader("À vous de jouer !",summary,"appear")+teamCards(teams,true)+'<div class="stage-dock"><div class="join-sign"><img src="/live-qr.png?origin='+encodeURIComponent(location.origin)+'" width="120" height="120" alt="QR code pour rejoindre sur une tablette"><div class="link-box"><output dir="ltr">'+safe(location.origin+"/jouer")+'</output>'+button("Copier le lien tablettes","copy",{kind:"secondary"})+'</div></div><div class="buttons">'+actions+'</div></div></section>';
 }
 const wheelNumber=index=>String(index+1).padStart(2,"0");
 function wheel(pool, active, portraits){
@@ -170,8 +181,13 @@ function drawBoard(team){
   // Count only the teams that the server can still draw. A release or a
   // completed round can change both the roster layout and the dial style.
   const count=pool.length;
-  if(teamActive().length<2)return display("Une équipe manque à l’appel","Réintégrez une équipe depuis les commandes animateur pour reprendre la partie.");
-  if(!count)return display("Tout le monde est passé","Toutes les équipes ont leur style, leur phrase et leur langue.",button("Passer au studio","auto"));
+  if(!team&&attendance().connected<minTeams)return display("En attente de connexion","Il faut au moins deux équipes connectées pour relancer la roulette. La partie reprendra ici.");
+  if(!count){
+    const offline=teamActive().some(t=>!t.assigned);
+    return display(offline?"Les dernières équipes sont hors ligne":"Tout le monde est passé",
+      offline?"Attendez leur retour ou attribuez-leur les contraintes automatiquement.":"Toutes les équipes ont leur style, leur phrase et leur langue.",
+      button("Passer au studio","auto"));
+  }
   const portraits=count<=12;
   const columns=count<=4?1:count<=18?2:3;
   const roster=pool.map((item,i)=>'<li class="wheel-entry"><strong>'+wheelNumber(i)+'</strong>'+avatarPortrait(item.avatar)+'<bdi class="'+(item.name.length>15?'long-name':'')+'" title="'+safe(item.name)+'">'+safe(item.name)+'</bdi></li>').join("");
@@ -504,7 +520,7 @@ function rating(me){
 }
 function participant(){
   const me=state.me;
-  if(state.phase==="closed")return '<div class="standby" aria-label="En attente du lancement"></div>';
+  if(state.phase==="closed")return standby();
   if(state.phase==="soundcheck")return soundShow(false,button);
   if(!me)return registration();
   if(me.released)return display("Équipe libérée","L’animateur peut réintégrer cette tablette. Garde cette page ouverte.",button("Quitter cette équipe","leave",{kind:"secondary"}));
@@ -526,7 +542,7 @@ function participant(){
 
 function regulation(){
   const teams=state.teams;
-  const total=teams.filter(t=>t.online&&!t.released).length;
+  const stats=attendance();
   const statuses={soundcheck:"Sound Check",awards:"Music Awards",closed:"Fermée",lobby:"Inscriptions",between:"Entre deux équipes",spotlight:"Roulette",question:"Question ouverte",reveal:"Choix révélé",studio:"Studio",show:"Playlist",rating:"Vote final ouvert",rated:"Vote final clos",ranking:"Palmarès"};
   const live=teams.filter(t=>!t.released);
   const pending=live.filter(t=>t.queued).length;
@@ -543,11 +559,11 @@ function regulation(){
     '<div class="incident"><strong>'+safe(t.name)+'</strong><p>'+safe(state.teamErrors?.[t.id])+'</p>'+
     (t.musicHold?button("Vérification effectuée","unlockMusic",{kind:"secondary",team:t.id}):"")+'</div>').join("");
   const ballots=state.round?.key==="phrase"&&state.phase==="question"?state.round.messages.map(item=>'<div class="table-line"><span>'+safe(item.value)+'</span></div>').join(""):"";
-  return '<div class="regie-grid">'+creditNotice+'<section class="surface compact"><p class="eyebrow">Régie</p><h1>Le direct</h1><div class="chips">'+chip(statuses[state.phase]||state.phase)+chip(total+" tablette(s) en ligne","assigned")+chip(state.participants+" participant(s)")+'</div>'+
+  return '<div class="regie-grid">'+creditNotice+'<section class="surface compact"><p class="eyebrow">Régie</p><h1>Le direct</h1><div class="chips">'+chip(statuses[state.phase]||state.phase)+chip(attendanceText(stats),"assigned")+chip(state.participants+" participant"+(state.participants<=1?"":"s"))+'</div>'+
     (state.deadline?'<div class="buttons">'+readyNode()+'</div>'+timerBar():"")+
     '<div class="stack"><p class="muted">L’animateur pilote les étapes depuis le grand écran.</p><a class="secondary" href="/ecran" target="_blank" rel="noopener">Accéder au grand écran</a></div></section>'+
-    '<section class="surface"><h2>Réglages de salle</h2><form id="settings-form" class="stack"><label>Nombre maximal de participants<input name="participants" type="number" value="'+state.settings.participants+'" min="2" max="'+maxParticipants+'" required></label><label>Secondes par question<input name="seconds" type="number" value="'+state.settings.seconds+'" min="5" max="90" required></label><div class="buttons"><button class="primary" type="submit">Enregistrer</button></div></form></section>'+
-    '<section class="surface"><h2>Équipes et avancement</h2><div class="chips">'+chip(pending+" en attente")+chip(running+" en production")+chip(ready+" prêts")+'</div>'+problems+'<div class="stack">'+(teams.map(team=>listTeam(team)).join("")||'<p class="muted">Aucune équipe inscrite.</p>')+'</div></section>'+
+    '<section class="surface"><h2>Réglages de salle</h2><form id="settings-form" class="stack"><label>Équipes attendues<input name="expectedTeams" type="number" inputmode="numeric" placeholder="Facultatif · 2 à 30" value="'+(state.settings.expectedTeams??"")+'" min="'+minTeams+'" max="'+maxTeams+'" step="1" aria-describedby="team-setting-hint"><small id="team-setting-hint">La roulette démarre à partir de 2 équipes connectées. Laissez ce champ vide pour démarrer sans confirmation.</small></label><label>Secondes par question<input name="seconds" type="number" value="'+state.settings.seconds+'" min="5" max="90" required></label><div class="buttons"><button class="primary" type="submit">Enregistrer</button></div></form></section>'+
+    '<section class="surface"><h2>Équipes et avancement</h2><div class="chips">'+chip(pending+" en attente")+chip(running+" en production")+chip(ready+" prêts")+'</div>'+problems+'<div class="stack">'+(teams.map(team=>listTeam(team,state.phase==="lobby"?(team.online?"Connectée":"Inscrite"):"")).join("")||'<p class="muted">Aucune équipe inscrite.</p>')+'</div></section>'+
     '<section class="surface"><h2>Votes</h2><div class="stack">'+(state.round?'<p><strong>'+safe(state.round.title)+'</strong> · '+state.round.total+' réponse(s)</p>':"")+
     (state.round?.options?.map(option=>'<div class="table-line"><span>'+safe(option.icon+" "+option.label)+'</span><strong>'+option.total+'</strong></div>').join("")||"")+ballots+
     ((state.ranking||[]).map(row=>'<div class="table-line"><span>'+safe(row.name)+' · '+row.count+' vote(s)</span><strong>'+(row.average===null?"—":row.average+'/10')+'</strong></div>').join(""))+'</div></section></div>';
@@ -567,9 +583,10 @@ function signature(){
   if(view==="screen"){
     if(state.phase==="awards")return "prize/"+state.id+"/"+state.ceremony.index;
     const round=state.round;
+    if(["lobby","between"].includes(state.phase))return JSON.stringify([state.phase,state.settings.expectedTeams,state.teams]);
     const teams=state.teams.map(({online,...team})=>team);
     return round?JSON.stringify([state.phase,round.team,round.index,teams.map(team=>[team.id,team.released])]):
-      JSON.stringify([state.phase,state.settings.participants,state.target,state.ceremony?.index,teams,state.phase==="rating"?null:state.ranking]);
+      JSON.stringify([state.phase,state.target,state.ceremony?.index,teams,state.phase==="rating"?null:state.ranking]);
   }
   if(view==="control"){
     const active=document.activeElement;
@@ -821,6 +838,7 @@ function accept(next){
   if(!syncReset(next,state))return;
   const previous=state;
   state=next;
+  if(launchCheck.open)syncLaunchCheck();
   if(view==="team"&&player.open&&(!state.me||state.me.released||
     ["rating","awards","ranking"].includes(state.phase)||
     (state.phase==="show"&&state.target&&state.target!==previous?.target)))closePlayer(true);
@@ -909,6 +927,33 @@ async function act(kind, data){
   catch(error){notify(error.message);playEffect("tick");return false;}
   finally{waiting=false;}
 }
+// A live headcount can change while the host is deciding. Keep the dialog
+// outside the refreshed board and revalidate the displayed numbers on submit.
+const launchCheck=$("launch-check");
+let launchIntent;
+function syncLaunchCheck(){
+  if(!state.host||state.phase!=="lobby"||state.id!==launchIntent?.id){
+    launchCheck.close();
+    return;
+  }
+  const stats=attendance();
+  setText($("launch-question"),launchIntent.action==="draw"?"Lancer la roulette ?":"Tirage automatique ?");
+  setText($("launch-count"),attendanceText(stats));
+  setText($("launch-help"),stats.connected<minTeams?"Le jeu nécessite au moins deux équipes connectées.":
+    stats.confirm?"Il manque encore "+stats.missing+" équipes. Les inscriptions fermeront au lancement.":
+    "Les équipes sont au rendez-vous. Vous pouvez commencer.");
+  const start=$("launch-anyway");
+  start.disabled=stats.connected<minTeams;
+  setText(start,stats.confirm?"Lancer quand même":"Lancer");
+}
+$("launch-wait").addEventListener("click",()=>launchCheck.close());
+$("launch-anyway").addEventListener("click",()=>{
+  if(waiting||!launchCheck.open||!launchIntent)return;
+  const {connected,expected}=attendance();
+  if(connected<minTeams)return;
+  launchCheck.close();
+  act("host",{action:launchIntent.action,confirm:true,connected,expectedTeams:expected});
+});
 function answer(value){
   return act("team",{action:"answer",round:state.round.team,index:state.round.index,value});
 }
@@ -930,6 +975,15 @@ el.addEventListener("click",async event=>{
   if(control.dataset.action==="react")return react(control);
   if(waiting)return;
   const {action,team,value}=control.dataset;
+  if((action==="draw"||action==="auto")&&view==="screen"&&state.phase==="lobby"){
+    const stats=attendance();
+    if(stats.connected<minTeams)return;
+    if(!stats.confirm)return act("host",{action});
+    launchIntent={action,id:state.id};
+    syncLaunchCheck();
+    launchCheck.showModal();
+    return;
+  }
   if(action==="resumeMusic"&&view==="control"){
     if(confirm("Le compte Kie a été rechargé ? La reprise enverra les demandes en attente et pourra consommer des crédits.")){
       return act("host",{action,confirm:true});
@@ -993,7 +1047,12 @@ el.addEventListener("submit",async event=>{
     return;
   }
   if(form.id==="join-form")return act("join",{name:data.get("name"),members:Number(data.get("members")),avatar:Number(data.get("avatar"))});
-  if(form.id==="settings-form")return act("host",{action:"settings",participants:Number(data.get("participants")),seconds:Number(data.get("seconds"))});
+  if(form.id==="settings-form"){
+    const expectedTeams=data.get("expectedTeams");
+    const ok=await act("host",{action:"settings",expectedTeams:expectedTeams?Number(expectedTeams):null,seconds:Number(data.get("seconds"))});
+    if(ok)notify("Réglages enregistrés.");
+    return;
+  }
   if(form.id==="phrase-form")return answer(data.get("phrase"));
   if(form.id==="write-form")return act("team",{action:"write",mode:data.get("mode"),text:data.get("text"),fusion:data.get("fusion"),local:event.submitter?.value==="local"});
   if(form.id==="generate-form")return act("team",{action:"generate",title:data.get("title"),verse:data.get("verse"),verse2:data.get("verse2"),chorus:data.get("chorus")});
