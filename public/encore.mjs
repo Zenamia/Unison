@@ -1,11 +1,27 @@
+import {avatarPortrait} from "./avatars.mjs";
 // Stateless HTML for each scene. A poll updates counts without replaying its entrance.
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const safe=escapeHTML;
 const pose=(i,extra="")=>'<img src="/art/dj-'+i+'.png" class="guest-dj '+extra+'" alt="" width="627" height="627">';
-export const prompts=["Votre plus grande fierté ?","Votre anecdote la plus drôle ?","Votre détail légendaire ?"];
-const hints=["Le lancement réussi après trois nuits de travail…","Le client a choisi la première version…","Quatorze fichiers appelés FINAL !"];
-const reactions=[
-  ["fire","La punchline"],["laugh","Fou rire"],["love","La pochette"],
+const missions=[
+  {
+    question:"Quel est votre meilleur souvenir dans l’entreprise ?",
+    example:"On a fêté notre premier contrat sur le toit du bureau.",
+    vote:"votre style musical",dj:7
+  },
+  {
+    question:"Quel moment vous a fait le plus rire au travail ?",
+    example:"On a chanté « Joyeux anniversaire » avec un mois d’avance.",
+    vote:"votre phrase imposée",dj:1
+  },
+  {
+    question:"Pourquoi aimez-vous cette entreprise ?",
+    example:"Quand on a besoin d’aide, toute l’équipe débarque avec du café.",
+    vote:"la langue de votre chanson",dj:0
+  }
+];
+export const reactions=[
+  ["fire","La punchline"],["laugh","Fou rire"],["love","Coup de cœur"],
   ["dance","Ça groove"],["clap","Le duo"]
 ];
 const speech={
@@ -46,7 +62,19 @@ export function soundShow(host,button){
 }
 export function mission(me,round,timer){
   const i=round.index;
-  return '<section class="mission"><header>'+pose([7,1,0][i])+'<div><p class="gig-kicker">En studio · '+(i+1)+' / 3</p><h1>'+prompts[i]+'</h1></div>'+timer+'</header><div class="mission-page"><label for="story">Votre histoire en une phrase</label><textarea id="story" data-part="'+i+'" rows="3" maxlength="240" dir="auto" placeholder="'+safe(hints[i])+'">'+safe(me.story?.[i])+'</textarea><small role="status" id="story-status">Vous pourrez compléter en studio.</small><p class="mission-foot">Pendant ce temps, la salle choisit '+["votre style musical","votre phrase imposée","votre langue"][i]+'.</p></div></section>';
+  const {question,example,vote,dj}=missions[i];
+  return `<section class="mission">
+    <header>
+      ${pose(dj)}
+      <p class="gig-kicker">Votre chanson · ${i+1}/${missions.length}</p>${timer}
+      <h1><label for="story">${question}</label></h1>
+    </header>
+    <div class="mission-page">
+      <textarea id="story" data-part="${i}" rows="3" maxlength="240" dir="auto" placeholder="Ex. ${safe(example)}">${safe(me.story?.[i])}</textarea>
+      <small role="status" id="story-status">Votre réponse s’enregistre automatiquement.</small>
+      <p class="mission-foot">Pendant ce temps, la salle choisit ${vote}.</p>
+    </div>
+  </section>`;
 }
 export function livePad(state,me,target){
   if(target.id===me.id)return '<section class="audience-pad">'+pose(3)+'<p class="gig-kicker">C’est à vous !</p><h1 dir="auto">'+safe(target.title)+'</h1><p>Profitez de votre minute sur scène.</p></section>';
@@ -56,20 +84,34 @@ export function scoreMood(score){
   const [i,line]=score<=2?[4,"On retourne en studio ?"]:score<=4?[0,"Il y a une idée !"]:score<=6?[5,"Ça passe à la radio !"]:score<=8?[7,"Direction le festival !"]:score===9?[3,"On veut un rappel !"]:[3,"ZIZ IS THE VOICE !"];
   return pose(i)+'<span>'+line+'</span>';
 }
-export function ceremony(state,host,button){
-  const {award,index,total,next}=state.ceremony;
-  const controls=host?'<div class="awards-keys">'+button(next?"Révéler · "+next:"Voir le classement","revealPrize",{value:index})+button("Retour à la playlist","reopenShow",{kind:"secondary"})+'</div>':"";
-  if(!award)return '<section class="award-scene gala-start">'+pose(2)+'<div><p class="gig-kicker">La cérémonie</p><h1>Unisson<br><em>Music Awards</em></h1><p>Et le prix revient à…</p>'+controls+'</div></section>';
+const rolls={3:"La troisième place revient à…",2:"La deuxième place revient à…",1:"Et le grand prix revient à…"};
+const medals={3:"Bronze",2:"Argent",1:"Or"};
+export function ceremony(state,host,button,pending){
+  const {award,index,next,place=award?.place}=state.ceremony;
+  const cue=next==="Grand prix"?"Révéler le grand prix":next?"Révéler la "+next.toLowerCase():"Voir le classement";
+  const controls=host?'<div class="awards-keys">'+button(cue,"revealPrize",{value:index})+
+    button("Retour à la playlist","reopenShow",{kind:"secondary"})+'</div>':"";
+  if(index<0)return '<section class="award-scene gala-start">'+pose(2)+
+    '<div><p class="gig-kicker">La cérémonie</p><h1>Unisson<br><em>Music Awards</em></h1><p>Le podium de la soirée</p>'+controls+'</div></section>';
+  const number=place?place+'<sup>'+(place===1?"er":"e")+'</sup>':"";
+  const label='<p class="gig-kicker">Unisson Music Awards</p>';
+  if(pending||!award)return `<section class="award-scene prize-roll" data-place="${place}" role="status">
+    <div class="prize-disc"><span>${number}</span>${pose(2)}</div>
+    <div class="prize-info">${label}<h1>${rolls[place]}</h1>
+      <div class="drum-lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>
+    </div></section>`;
   const team=state.teams.find(t=>t.id===award.ids[0]);
-  const names=award.ids.map((id,i)=>{
-    const row=state.teams.find(t=>t.id===id);
-    return safe(row?.name)+(award.key==="clap"?" × "+safe(award.credits[i]):"");
-  });
+  const names=award.ids.map(id=>'<bdi>'+safe(state.teams.find(t=>t.id===id)?.name)+'</bdi>');
   const many=names.length>1;
-  return '<section class="award-scene prize-show '+(many?"shared-prize":"")+'"><div class="gold-rain" aria-hidden="true">'+('<i></i>'.repeat(28))+'</div>'+
-    (host&&!many?'<figure class="award-poster" data-prize="'+safe(team?.id)+'"></figure>':pose(award.place===1?3:7))+
-    '<div class="prize-info"><p class="gig-kicker">Unisson Music Awards · '+(index+1)+' / '+total+'</p><h2>'+safe(award.label)+'</h2>'+
-    '<h1 dir="auto" class="prize-name">'+names.join(" <b>·</b> ")+'</h1>'+
-    (many?'<p>Ex æquo</p>':'<p dir="auto">'+safe(award.key==="fire"?award.credits[0]:team?.title)+'</p>')+
-    '<strong class="gold-score">'+(award.place?Number(award.average).toLocaleString("fr-FR")+" / 10":award.points+" réaction"+(award.points===1?"":"s"))+'</strong>'+controls+'</div></section>';
+  const artwork=many?pose(3):avatarPortrait(team?.avatar)+pose(place===1?3:7);
+  return `<section class="award-scene prize-show${many?" shared-prize":""}" data-place="${place}" role="status">
+    <div class="gold-rain" aria-hidden="true">${'<i></i>'.repeat(28)}</div>
+    <div class="prize-disc">${artwork}</div>
+    <div class="prize-info">${label}
+      <h2>${safe(award.label)}${place?" · "+medals[place]:""}${many?" · Ex æquo":""}</h2>
+      <h1 class="prize-name">${names.join(" <b>·</b> ")}</h1>
+      ${!many&&team?.title?'<p class="prize-title" dir="auto">'+safe(team.title)+'</p>':""}
+      <strong class="gold-score">${place?Number(award.average).toLocaleString("fr-FR")+" / 10":award.points+" réactions"}</strong>
+      ${controls}
+    </div></section>`;
 }

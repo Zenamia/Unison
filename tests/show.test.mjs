@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createEngine,InputError,newRoom} from "../lib/room.mjs";
+import {suspenseMs} from "../public/live-data.mjs";
 import {applause,reactionKeys,soundCheck,trophies} from "../lib/show.mjs";
 
 function lobby(count){
@@ -165,19 +166,32 @@ test("Special awards require rated entries, credit the phrase author and withhol
   assert.equal(opening.awards,undefined);
   assert.equal(g.stateFor(false).ceremony,undefined);
   assert.throws(()=>g.hostAction("revealPrize",{index:0}),InputError);
-  for(const [index,award] of expected.entries()){
+  const podium=expected.filter(a=>a.place);
+  assert.deepEqual(g.room.awards.map(a=>a.place),[3,2,1]);
+  assert.equal(opening.distinctions,undefined);
+  for(const [index,award] of podium.entries()){
     g.hostAction("revealPrize",{index:index-1});
     assert.throws(()=>g.hostAction("revealPrize",{index:index-1}),InputError);
+    const {revealAt}=g.room;
+    const held=g.stateFor(false,e);
+    assert.equal(held.ceremony.place,award.place);
+    assert.equal(held.ceremony.award,undefined);
+    assert.equal(held.target,null);
+    assert.equal(held.ceremony.revealAt,revealAt);
+    assert.ok(revealAt>held.time&&revealAt<=held.time+suspenseMs[award.place]);
+    assert.throws(()=>g.hostAction("revealPrize",{index}),/en cours/);
+    g.room.revealAt=Date.now()-1;
     const tablet=g.stateFor(false,e);
     assert.equal(tablet.phase,"awards");
     assert.equal(tablet.target,award.ids[0]);
-    assert.deepEqual(tablet.ceremony,{index,total:expected.length,award});
+    assert.deepEqual(tablet.ceremony,{index,total:podium.length,place:award.place,award,revealAt:g.room.revealAt});
     assert.equal(tablet.ranking,undefined);
     assert.equal(tablet.scores,undefined);
   }
-  g.hostAction("revealPrize",{index:expected.length-1});
+  g.hostAction("revealPrize",{index:podium.length-1});
   const results=g.stateFor(false,e);
   assert.equal(results.phase,"ranking");
+  assert.deepEqual(results.distinctions,expected.filter(item=>item.key));
   assert.equal(results.ranking.find(row=>row.id===a.id).average,10);
   assert.equal(results.ranking.find(row=>row.id===e.id).average,0);
   assert.equal(results.ranking.find(row=>row.id===f.id).average,null);
@@ -205,11 +219,11 @@ test("Tied reactions award all eligible teams and skip a featuring without an ac
   }
   g.hostAction("release",{team:c.id,confirm:true});
   g.hostAction("awards",{});
-  assert.equal(g.room.awards.length,2);
+  assert.equal(g.room.awards.length,1);
   assert.deepEqual(g.room.awards[0].ids,[a.id,b.id]);
-  assert.equal(g.room.awards[0].key,"laugh");
-  assert.equal(g.room.awards[1].place,1);
-  assert.deepEqual(g.room.awards[1].ids,[a.id,b.id]);
+  assert.equal(g.room.distinctions[0].key,"laugh");
+  assert.equal(g.room.awards[0].place,1);
+  assert.deepEqual(g.room.distinctions[0].ids,[a.id,b.id]);
 });
 
 test("Returning to the launch sequence preserves registrations and rejects stale taps",()=>{

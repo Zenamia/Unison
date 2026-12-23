@@ -1,5 +1,3 @@
-import {resetPosterSession} from "./poster.mjs";
-
 function hostReset({player,act,notify}){
   const dialog=document.createElement("dialog");
   dialog.className="reset-dialog";
@@ -9,7 +7,7 @@ function hostReset({player,act,notify}){
     <div class="reset-content">
       <p class="reset-count"></p>
       <h2 id="reset-heading">Réinitialiser la salle&nbsp;?</h2>
-      <p id="reset-impact">Toutes les tablettes reviendront à l’accueil. Les équipes, photos, paroles, morceaux et votes seront retirés de la partie. Cette action est irréversible.</p>
+      <p id="reset-impact">Toutes les tablettes reviendront à l’accueil. Les équipes, paroles, morceaux et votes seront retirés de la partie. Cette action est irréversible.</p>
       <p id="reset-settings"></p>
       <p role="alert" class="reset-error" hidden></p>
       <div class="reset-actions">
@@ -97,7 +95,6 @@ export function setupReset(options){
     if(retired.has(next.id))return false;
     if(previous?.id&&previous.id!==next.id){
       retired.add(previous.id);
-      resetPosterSession();
     }
     sync?.(next);
     return true;

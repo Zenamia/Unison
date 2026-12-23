@@ -2,6 +2,8 @@ import { avatarNames } from "./avatar-data.mjs";
 
 export const minTeams=2;
 export const maxTeams=30;
+// The three drum rolls end on the same beat as the visual reveal.
+export const suspenseMs={3:3500,2:4000,1:5200};
 
 // The forecast guides the first draw. It is neither an enrolment limit
 // nor a quorum. Only the tablets with a current connection count.

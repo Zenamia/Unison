@@ -11,21 +11,6 @@ const palettes={
   neutral:{base:"#1d1134",ink:"#fff9ff",accent:"#95f5e0",font:"800"},
 };
 
-export function decodePhoto(blob){
-  return new Promise((resolve,reject)=>{
-    const url=URL.createObjectURL(blob);
-    const image=new Image();
-    image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};
-    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Cette image est illisible. Essaie une photo JPEG ou PNG."));};
-    image.src=url;
-  });
-}
-
-export function jpeg(canvas,quality){
-  return new Promise((resolve,reject)=>canvas.toBlob(
-    blob=>blob?resolve(blob):reject(new Error("Impossible de préparer la photo.")),"image/jpeg",quality));
-}
-
 function lines(context,text,width){
   const words=text.split(/\s+/u);
   if(context.measureText(text).width<=width||words.length===1)return [text];
@@ -65,52 +50,32 @@ function headline(ctx,name,look){
   rows.forEach((row,i)=>ctx.fillText(row,W/2,y+i*gap));
 }
 
-function fullBleed(ctx,image,look,avatar){
-  // Never crop anyone out of a landscape group shot. Extend the colours
-  // of the photo to the edges behind it. The AI portrait fills a 3:4 sheet.
-  ctx.fillStyle=look.base;
-  ctx.fillRect(0,0,W,H);
-  if(!image)return;
-  const iw=image.naturalWidth||image.width, ih=image.naturalHeight||image.height;
-  const width=Math.min(W,iw*H/ih);
-  const height=width*ih/iw;
-  const y=avatar?0:Math.max(0,(H-height)*.35);
-  if(!avatar&&(width<W-2||height<H-2)){
-    // Blur on a reduced intermediate surface to keep a redraw inexpensive.
-    const bleed=document.createElement("canvas");
-    bleed.width=108;bleed.height=144;
-    const mini=bleed.getContext("2d");
-    mini.filter="blur(7px)";
-    const zoom=Math.max(bleed.width/iw,bleed.height/ih)*1.5;
-    mini.drawImage(image,(108-iw*zoom)/2,(144-ih*zoom)/2,iw*zoom,ih*zoom);
-    ctx.globalAlpha=.68;
-    ctx.drawImage(bleed,0,0,W,H);
-    ctx.globalAlpha=1;
-  }
-  ctx.drawImage(image,(W-width)/2,y,width,height);
-}
-
-export function drawPoster(canvas,image,{name,style,avatarFallback}){
+export function drawPoster(canvas,sheet,{name,style,avatar}){
   const look=palettes[style]||palettes.neutral;
   const genre=styles.find(item=>item.id===style)?.label??"Session studio";
   canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext("2d");
   ctx.imageSmoothingQuality="high";
-  fullBleed(ctx,image,look,avatarFallback);
+  ctx.fillStyle=look.base;
+  ctx.fillRect(0,0,W,H);
+  if(sheet){
+    const w=sheet.naturalWidth/3, h=sheet.naturalHeight/2, cell=avatar%6;
+    ctx.drawImage(sheet,(cell%3)*w,Math.floor(cell/3)*h,w,h,0,0,W,W);
+  }
   const shadow=ctx.createLinearGradient(0,0,0,H);
   shadow.addColorStop(0,look.base+"17");
   shadow.addColorStop(.5,look.base+"00");
   shadow.addColorStop(.64,look.base+"37");
-  shadow.addColorStop(.75,look.base+(avatarFallback?"ff":"d9"));
+  shadow.addColorStop(.75,look.base);
   shadow.addColorStop(1,look.base);
   ctx.fillStyle=shadow;
   ctx.fillRect(0,0,W,H);
   ctx.textAlign="center";
   ctx.textBaseline="middle";
   ctx.fillStyle=look.accent;
-  ctx.font="750 28px Bricolage,system-ui";
-  ctx.letterSpacing="5px";
-  ctx.fillText("UNISSON   /   "+genre.toLocaleUpperCase("fr"),W/2,1350);
+  ctx.font="750 44px Bricolage,system-ui";
+  ctx.letterSpacing="4px";
+  ctx.fillText("UNISSON   /   "+genre.toLocaleUpperCase("fr"),W/2,1350,W-130);
   ctx.letterSpacing="0px";
   headline(ctx,name?.trim()||"Votre groupe",look);
 }

@@ -65,15 +65,28 @@ async function run(browser){
   await press(screen,"open");
   await sync(pad,"lobby");
   await pad.waitForSelector("#join-form");
+  assert.equal(await pad.locator("input[type=file],input[capture],.band-poster").count(),0);
+  assert.equal(await pad.locator("input[name=avatar]").count(),30);
   const teams=["Les Rois du Reporting","نداء الدار البيضاء","Café Turbo"].map((name,avatar)=>game.byToken(game.join({name,avatar,members:5})));
   game.hostAction("draw",{});
   game.hostAction("next",{});
   const star=game.teamBy(room.round.team);
   await pad.evaluate(t=>localStorage.setItem("imys-live-team",t),star.token);
   await pad.reload();
-  const story=["Lancement en trois jours","Le client préférait la première maquette","Quatorze versions au total"];
+  const story=["Notre première victoire au tournoi de foot","En visio, même le chat a levé la patte","On s’entraide, même en plein rush"];
+  const topics=[/meilleur souvenir dans l’entreprise/,/moment vous a fait le plus rire au travail/,/Pourquoi aimez-vous cette entreprise/];
+  const examples=new Set();
   for(const [i,text] of story.entries()){
-    await pad.locator('#story[data-part="'+i+'"]').fill(text);
+    const input=pad.locator('#story[data-part="'+i+'"]');
+    await input.waitFor();
+    assert.equal(await pad.getByRole("textbox",{name:topics[i]}).count(),1);
+    assert.equal(await input.inputValue(),"");
+    const example=await input.getAttribute("placeholder");
+    assert.match(example,/^Ex\. /);
+    examples.add(example);
+    assert.equal(examples.size,i+1);
+    await shot(pad,"question-"+(i+1));
+    await input.fill(text);
     await pad.getByText("Enregistré pour votre chanson").waitFor();
     if(!i)await shot(pad,"mission");
     const voter=teams.find(t=>t!==star);
@@ -114,15 +127,38 @@ async function run(browser){
   game.hostAction("awards",{});
   await sync(screen,"awards");
   await shot(screen,"gala");
+  const places=[];
+  await sync(pad,"awards");
+  await screen.emulateMedia({reducedMotion:"no-preference"});
   while(room.phase==="awards"){
     const index=room.ceremonyIndex;
-    await screen.locator('[data-action="revealPrize"][data-value="'+index+'"]').click();
+    await Promise.all([
+      screen.waitForResponse(response=>response.url().endsWith("/api/live/host")),
+      screen.locator('[data-action="revealPrize"][data-value="'+index+'"]').click()
+    ]);
     if(room.phase==="awards"){
-      await screen.waitForSelector('[data-action="revealPrize"][data-value="'+(index+1)+'"]');
+      const place=room.awards[index+1].place;
+      places.push(place);
+      await screen.waitForSelector('.prize-roll[data-place="'+place+'"]');
+      await sync(pad,"awards");
+      await pad.waitForSelector('.prize-roll[data-place="'+place+'"]');
+      for(const surface of [screen,pad]){
+        assert.equal(await surface.locator(".prize-name,.gold-score,[data-action=revealPrize]").count(),0);
+      }
+      await shot(screen,"suspense-"+place);
+      await screen.waitForSelector('[data-action="revealPrize"][data-value="'+(index+1)+'"]',{timeout:8500});
+      const winner=game.teamBy(room.target);
+      for(const surface of [screen,pad]){
+        const result=surface.locator('.prize-show[data-place="'+place+'"] .prize-name');
+        await result.waitFor();
+        assert.equal(await result.textContent(),winner.name);
+      }
       await shot(screen,"award-"+(index+1));
     }
   }
+  assert.deepEqual(places,[3,2,1]);
   await sync(pad,"ranking");
+  await pad.locator(".rank-honours").waitFor();
   assert.deepEqual(errors,[]);
   console.log("Sound Check, story, studio prefill, reactions, vote and synchronized awards passed.");
 }

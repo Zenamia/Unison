@@ -85,7 +85,6 @@ body .ticket-foot .primary{font-size:clamp(1.04rem,1.65vw,1.33rem);gap:.9em;padd
   font:660 .93rem/1.42 var(--font);color:#812b30;background:#ffe2d9;
   padding:12px 16px;border-left:4px solid #c7504e;margin:0 0 17px;border-radius:8px;
 }
-.writing>.band-poster{grid-column:1/-1;margin-top:0}
 body[data-view=team] .studio-busy>.robot-character{width:min(57%,32svh);margin:0 auto 24px}
 .studio-busy .lede{font-size:1.02em}
 .tape{height:38px;display:flex;align-items:center;justify-content:center;gap:5px;margin:22px auto 0}

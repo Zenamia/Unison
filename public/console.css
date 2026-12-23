@@ -97,7 +97,7 @@ body .stack :is(input:not([type=range],[type=checkbox],[type=radio]),select,text
   background:#100d25;border:1px solid #ffffff40;box-shadow:0 1px #ffffff0d;
   border-radius:13px;font-weight:560;outline-offset:2px;color:var(--milk)
 }
-body .stack label:not(.portrait-choice,.band-poster-permission){font-weight:720}
+body .stack label:not(.portrait-choice){font-weight:720}
 body .stack :is(select,input,textarea)::placeholder{color:#ada4c5;font-weight:500}
 body :is(.chip,.chip.assigned){
   background:#42385f70;border:1px solid #ffffff21;

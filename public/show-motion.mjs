@@ -25,7 +25,7 @@ export function enterScene(node,phase){
     node.querySelectorAll(".choice,.phrase-ideas button,.chart-row").forEach((c,i)=>slide(c,"translateY(12px)",95+i*25,245));
     return;
   }
-  if(phase==="reveal")return; // The outcome itself supplies the reveal.
+  if(phase==="reveal"||phase==="awards")return; // The outcome itself supplies the reveal.
   if(phase==="spotlight")return slide(node.firstElementChild,"translateX(-28px)");
   if(node.matches(".opening,.gate")){
     const copy=node.lastElementChild;

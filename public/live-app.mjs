@@ -1,8 +1,9 @@
+import {preloadPrizeAudio,playPrizeAudio,stopPrizeAudio} from "./prize-audio.mjs";
 import {standby,djLine,launchScreen,soundShow,mission,livePad,scoreMood,ceremony} from "./encore.mjs";
 import {avatarPicker,avatarPortrait} from "./avatars.mjs";
 import {setupAmbience} from "./ambience.mjs";
-import {posterPanel,mountPosterPanel,savePendingPoster,showTeamPoster,hideTeamPoster} from "./poster.mjs";
-import { languages, minTeams, maxTeams, maxMembers, launchStatus, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
+import {showTeamPoster,hideTeamPoster} from "./poster.mjs";
+import { languages, suspenseMs, minTeams, maxTeams, maxMembers, launchStatus, phraseIdeas, scoreHigh, scoreLow, questions, styles } from "./live-data.mjs";
 
 import {pumpBass,pulseAudience,startProjection,updateProjection,playProjection,pauseProjection,endProjection} from "./projection.mjs";
 
@@ -42,7 +43,7 @@ let visualizerFrame, lastDraw=0;
 let previews=[];
 let suppressAutoTarget;
 const soundButton=$("sound");
-let effects=false;
+let effects=view==="screen"&&storage.getItem("unisson-fx")!=="off";
 const soundClips={};
 const el=$("content");
 const stage=view==="screen"?mountStage(el):null;
@@ -352,10 +353,18 @@ function updateVisualVotes(){
     setText(progress,round.total+" réponse"+(round.total===1?"":"s")+" sur "+voters+" équipe"+(voters===1?"":"s"));
   }
 }
+function distinctions(id){
+  const prizes=(state.distinctions??[]).flatMap(p=>{
+    const i=p.ids.indexOf(id);
+    if(i<0)return [];
+    return [p.label+(p.key==="clap"&&p.credits[i]?" × "+p.credits[i]:"")];
+  });
+  return prizes.length?'<span class="rank-honours">'+safe(prizes.join(" · "))+'</span>':"";
+}
 function ranking(){
   const rows=state.ranking||[];
   const scores=[...new Set(rows.map(t=>t.average))];
-  return '<section class="surface podium"><p class="eyebrow">Palmarès</p><h1>Le vote de la salle</h1><div class="rank-list">'+(rows.length?rows.map((row,i)=>'<article class="score-card"><strong>'+(row.average===null?"—":scores.indexOf(row.average)+1)+'</strong><div><strong class="rank-team">'+avatarPortrait(row.avatar)+safe(row.name)+'</strong><p class="muted">'+row.count+' vote'+(row.count===1?"":"s")+'</p></div><strong class="rank-value">'+(row.average===null?"—":row.average+" / 10")+'</strong></article>').join(""):"<p>Aucun morceau classé.</p>")+'</div>'+(hostView?'<div class="buttons">'+button("Revenir à la playlist","reopenShow",{kind:"secondary"})+'</div>':"")+'</section>';
+  return '<section class="surface podium"><p class="eyebrow">Palmarès</p><h1>Le vote de la salle</h1><div class="rank-list">'+(rows.length?rows.map((row,i)=>'<article class="score-card"><strong>'+(row.average===null?"—":scores.indexOf(row.average)+1)+'</strong><div><strong class="rank-team">'+avatarPortrait(row.avatar)+safe(row.name)+'</strong><p class="muted">'+row.count+' vote'+(row.count===1?"":"s")+distinctions(row.id)+'</p></div><strong class="rank-value">'+(row.average===null?"—":row.average+" / 10")+'</strong></article>').join(""):"<p>Aucun morceau classé.</p>")+'</div>'+(hostView?'<div class="buttons">'+button("Revenir à la playlist","reopenShow",{kind:"secondary"})+'</div>':"")+'</section>';
 }
 function show(){
   const songs=teamActive().filter(team=>team.tracks);
@@ -371,7 +380,7 @@ function screen(){
   switch(state.phase){
     case "closed":return launchScreen(button);
     case "soundcheck":return soundShow(true,button);
-    case "awards":return ceremony(state,true,button);
+    case "awards":return ceremony(state,true,button,prizePending);
     case "lobby":return lobby();
     case "spotlight":return drawBoard(findTeam(state.round.team));
     case "question":case "reveal":return stageQuestion();
@@ -384,7 +393,7 @@ function screen(){
 }
 function registration(){
   if (state.phase!=="lobby")return display(state.phase==="closed"?"La salle va ouvrir.":"Les inscriptions sont terminées.","Garde cette page ouverte. Les équipes inscrites retrouvent le jeu depuis leur tablette.");
-  return '<section class="surface wait compact signup"><p class="eyebrow">Inscriptions</p><h1>Votre groupe</h1><form id="join-form" class="stack"><label>Nom de l’équipe<input dir="auto" name="name" required maxlength="36" placeholder="Les micros ouverts"></label><label>Nombre de participants<input type="number" name="members" min="1" max="'+maxMembers+'" value="4" required inputmode="numeric"></label>'+avatarPicker()+posterPanel({intake:true})+'<div class="buttons"><button class="primary" type="submit">On est prêts</button></div></form></section>';
+  return '<section class="surface wait compact signup"><p class="eyebrow">Inscriptions</p><h1>Votre groupe</h1><form id="join-form" class="stack"><label>Nom de l’équipe<input dir="auto" name="name" required maxlength="36" placeholder="Les micros ouverts"></label><label>Nombre de participants<input type="number" name="members" min="1" max="'+maxMembers+'" value="4" required inputmode="numeric"></label>'+avatarPicker()+'<div class="buttons"><button class="primary" type="submit">On est prêts</button></div></form></section>';
 }
 let ideasFor="";
 let ideas=[];
@@ -528,7 +537,7 @@ function participant(){
   if(state.phase==="question"||state.phase==="reveal")return voteQuestion(me);
   if(state.phase==="studio")return studio(me);
   if(state.phase==="rating")return rating(me);
-  if(state.phase==="awards")return ceremony(state,false,button);
+  if(state.phase==="awards")return ceremony(state,false,button,prizePending);
   if(state.phase==="ranking")return ranking();
   if(state.phase==="show"||state.phase==="rated"){
     const target=findTeam(state.target);
@@ -580,8 +589,11 @@ function screenControls(){
 function signature(){
   if(!state)return "missing";
   if(hostView&&!state.host)return "host-gate";
+  if(state.phase==="awards"&&state.ceremony&&view!=="control"){
+    const {index,revealAt,award}=state.ceremony;
+    return ["prize",state.id,index,revealAt,prizePending||!award].join("/");
+  }
   if(view==="screen"){
-    if(state.phase==="awards")return "prize/"+state.id+"/"+state.ceremony.index;
     const round=state.round;
     if(["lobby","between"].includes(state.phase))return JSON.stringify([state.phase,state.settings.expectedTeams,state.teams]);
     const teams=state.teams.map(({online,...team})=>team);
@@ -597,7 +609,7 @@ function signature(){
       state.musicPaused,state.teamErrors,state.teams.map(t=>[t.id,t.name,t.avatar,t.members,t.work,t.queued,t.musicHold,t.released,t.online])]);
   }
   if(view==="team"){
-    const {online,poster,story,...me}=state.me??{};
+    const {online,story,...me}=state.me??{};
     // Keep the selected vote while a background track finishes.
     if(state.phase==="rating"&&me.id&&!me.released)return JSON.stringify(["vote",me.id,state.target,me.myScore]);
     if(state.phase==="question"&&state.round.team===me.id)return "mission/"+me.id+"/"+state.round.index;
@@ -645,16 +657,16 @@ function render(){
     refreshSprites(document,sceneChanged);
     stage?.refresh(sceneChanged);
   }
-  if(view==="team"&&!state.me?.released&&(state.phase==="lobby"||state.me&&["studio","show","rated"].includes(state.phase))){
-    mountPosterPanel(el,{team:state.me,headers,onState:accept});
-  }
   syncShow();
   const tally=$("rating-tally");
   if(tally){
     const score=String(state.ranking?.find(row=>row.id===state.target)?.count??0);
     if(tally.textContent!==score){
       tally.textContent=score;
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)tally.animate([{scale:".78"},{scale:"1.2"},{scale:"1"}],{duration:390});
+      if(!quietConcert.matches){
+        tally.animate([{scale:".76"},{scale:"1.25",color:"#fff3a9"},{scale:"1"}],{duration:380});
+        el.animate([{translate:"0"},{translate:"-5px 1px"},{translate:"4px -2px"},{translate:"-2px 1px"},{translate:"1px 0"},{translate:"0"}],{duration:230});
+      }
     }
   }
   updateVisualVotes();
@@ -676,7 +688,7 @@ function saveStory(field){
   const lines=savedInput(memoKey("mission"))??[...(state.me.story??["","",""])];
   lines[Number(field.dataset.part)]=field.value;
   rememberInput(memoKey("mission"),lines);
-  pendingStory={action:"mission",team:state.me.id,lines};
+  pendingStory={item:{action:"mission",team:state.me.id,lines},status:$("story-status")};
   clearTimeout(storyTimer);
   storyTimer=setTimeout(sendStory,400);
   setText($("story-status"),"Sauvegarde…");
@@ -684,15 +696,16 @@ function saveStory(field){
 let writingStory=false;
 async function sendStory(){
   if(writingStory||!pendingStory)return;
-  const item=pendingStory;
+  // A save can finish after the host advances to a different question.
+  const {item,status}=pendingStory;
   pendingStory=null;
   if(state.me?.id!==item.team)return;
   writingStory=true;
   try{
     await request("team",item);
-    if(!pendingStory&&$("story-status"))setText($("story-status"),"Enregistré pour votre chanson");
+    if(!pendingStory&&status.isConnected)setText(status,"Enregistré pour votre chanson");
   }catch{
-    if($("story-status"))setText($("story-status"),"Sauvegardé sur cette tablette");
+    if(!pendingStory&&status.isConnected)setText(status,"Sauvegardé sur cette tablette");
   }finally{
     writingStory=false;
     if(pendingStory)sendStory();
@@ -761,10 +774,55 @@ async function react(control){
   catch{control.setAttribute("aria-pressed","false");notify("La réaction n’a pas été envoyée.");}
   finally{reactionsPending.delete(value);}
 }
-let encoreKey="",excerpt,curtain;
+// A reveal has one clock. Polling, a late audio decode or a reconnect
+// may join the roll in progress, but cannot restart it or show a name early.
+let prizeKey="",prizePending=false,impactAt=0,prizeTimer,excerptTimer,excerpt,curtain;
 function stopExcerpt(){
+  clearTimeout(excerptTimer);
   curtain?.abort();curtain=null;
   if(excerpt){excerpt.pause();URL.revokeObjectURL(excerpt.src);excerpt=null;}
+}
+function startDrums(){
+  const place=state.ceremony.place;
+  warmAudio();
+  if(audioContext)void playPrizeAudio(audioContext,place,suspenseMs[place]+performance.now()-impactAt);
+}
+function syncPrizeClock(){
+  if(view==="control")return;
+  const c=state.ceremony;
+  const key=c?[state.id,c.index,c.revealAt].join("/"):"";
+  if(key===prizeKey)return;
+  prizeKey=key;
+  clearTimeout(prizeTimer);
+  stopExcerpt();
+  stopPrizeAudio();
+  prizePending=false;
+  if(!c)return;
+  if(view==="screen"&&effects&&audioContext)void preloadPrizeAudio(audioContext);
+  if(!c.place||!c.revealAt)return;
+  const left=Math.min(c.revealAt-state.time,suspenseMs[c.place]);
+  if(left<=0)return;
+  prizePending=true;
+  impactAt=performance.now()+left;
+  if(view==="screen"&&effects)startDrums();
+  prizeTimer=setTimeout(()=>{
+    if(prizeKey!==key)return;
+    prizePending=false;
+    if(!state.ceremony.award){
+      // Only the authenticated stage received the prize ahead of the cue.
+      refresh();
+      return;
+    }
+    render();
+    if(view!=="screen")return;
+    const prize=state.ceremony.award;
+    const winner=findTeam(prize.ids[0]);
+    if(winner&&prize.ids.length===1){
+      excerptTimer=setTimeout(()=>{
+        if(prizeKey===key&&!document.hidden)void playEncore(winner);
+      },[0,3600,2900,2400][prize.place]);
+    }
+  },left);
 }
 async function playEncore(team){
   const guard=curtain=new AbortController();
@@ -810,20 +868,9 @@ function syncShow(){
       btn.setAttribute("aria-pressed",String(reactionsPending.has(key)||Boolean(state.myReactions?.includes(key))));
     }
   }
-  if(view!=="screen")return;
-  const prize=state.ceremony?.award;
-  const key=state.phase==="awards"?state.id+":"+state.ceremony.index:"";
-  const sleeve=el.querySelector(".award-poster");
-  const winner=prize&&findTeam(prize.ids[0]);
-  if(sleeve&&winner)showTeamPoster(sleeve,{team:winner,poster:state.teamPosters?.[winner.id],headers});
-  if(key!==encoreKey){
-    encoreKey=key;
-    stopExcerpt();
-    if(key){
-      playEffect("reveal");
-      if(winner&&prize.place&&prize.ids.length===1)void playEncore(winner);
-    }
-  }
+  if(state.phase==="awards"){
+    document.body.dataset.gala=el.querySelector(".prize-roll")?"roll":el.querySelector(".prize-show")?"hit":"opening";
+  }else if(document.body.dataset.gala)delete document.body.dataset.gala;
 }
 
 function headers(json=false){
@@ -845,10 +892,12 @@ function accept(next){
   if(view==="screen"&&state.host){
     prepareConcert(state);
     ambience?.(state);
-    if(state.phase==="show")pulseAudience(state.reactions??{});
+    if(state.phase==="show"&&previous?.performanceId===state.performanceId)pulseAudience(state.reactions??{});
   }
 
   skew=Number(next.time)-Date.now();
+  if(previous?.phase!==next.phase||previous?.target!==next.target)schedulePolls();
+  syncPrizeClock();
   if(previous && previous.id!==state.id){
     if(player.open)closePlayer(true);
     suppressAutoTarget=null;
@@ -862,7 +911,10 @@ function accept(next){
     if(next.phase==="reveal")playEffect("reveal");
     if(next.phase==="question"||next.phase==="rating")playEffect("open");
   }
-  if(previous?.phase!==state.phase)primeScene(state.phase);
+  if(previous?.phase!==state.phase){
+    primeScene(state.phase);
+    if(view==="screen"&&effects&&audioContext&&state.phase==="rating")void preloadPrizeAudio(audioContext);
+  }
   const shouldDissolve=previous&&previous.phase!==next.phase&&
     ["studio","between","rated"].includes(next.phase)&&view!=="control"&&!player.open&&
     document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -878,7 +930,7 @@ function primeScene(phase){
   if(navigator.connection?.saveData||view==="control")return;
   const cues={closed:["dj-0.png"],lobby:["dj-1.png","dj-4.png","dj-5.png","dj-6.png","dj-7.png"],
     studio:["applause.webp","dj-3.png","dj-7.png",...(view==="screen"?["arena.webp"]:[])],
-    show:["dj-2.png","music-awards.webp","dj-3.png","dj-4.png","applause.webp"]};
+    show:["dj-2.png","music-awards.webp","console-vinyl.webp","dj-3.png","dj-4.png","applause.webp"]};
   for(const file of cues[phase]??[]){
     if(primed.has(file))continue;
     primed.add(file);
@@ -914,7 +966,6 @@ async function request(kind, data){
   if(kind==="join"){
     teamToken=result.token;
     storage.setItem("imys-live-team",teamToken);
-    await savePendingPoster(headers).catch(()=>notify("L’équipe est inscrite. La photo n’a pas pu être enregistrée."));
     await refresh();
   }
   else accept(result);
@@ -922,7 +973,8 @@ async function request(kind, data){
 async function act(kind, data){
   if(waiting)return false;
   waiting=true;
-  playEffect("click");
+  if(data.action==="revealPrize")warmAudio();
+  else playEffect("click");
   try{await request(kind,data);return true;}
   catch(error){notify(error.message);playEffect("tick");return false;}
   finally{waiting=false;}
@@ -1160,7 +1212,7 @@ function prepareConcert(room){
     if(!team||!room.host||room.phase!=="show"||room.target!==team.id||room.id!==activeTrack.room){
       closePlayer(true);
     }else{
-      showTeamPoster($("player-poster"),{team,poster:room.teamPosters?.[team.id],headers});
+      showTeamPoster($("player-poster"),{team});
     }
   }
   const ready=room.host&&["studio","show","rating","rated"].includes(room.phase)&&!navigator.connection?.saveData;
@@ -1214,8 +1266,8 @@ async function showPlayer(team,url,canVote,entry){
   $("player-title").textContent=team.title||"Votre chanson";
   $("player-team").textContent=team.name;
   if(projected){
-    startProjection(state.performance,SHOW_SECONDS);
-    showTeamPoster($("player-poster"),{team,poster:state.teamPosters?.[team.id],headers});
+    startProjection(state.performance,SHOW_SECONDS,state.reactions);
+    showTeamPoster($("player-poster"),{team});
   }else hideTeamPoster($("player-poster"));
   $("start-rating").hidden=!canVote;
   $("start-rating").disabled=Boolean(state.ratingTargetDone);
@@ -1377,23 +1429,43 @@ $("full").addEventListener("click",async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
   catch{notify("Le plein écran est indisponible sur cet appareil.");}
 });
-soundButton.addEventListener("click",()=>{
-  effects=!effects;
+function paintEffects(){
   soundButton.setAttribute("aria-pressed",String(effects));
   soundButton.title=effects?"Couper les bruitages":"Activer les bruitages";
   soundButton.setAttribute("aria-label",soundButton.title);
-  if(effects){warmAudio();playEffect("open");}
-  else for(const clip of Object.values(soundClips))clip.pause();
+}
+soundButton.addEventListener("click",()=>{
+  effects=!effects;
+  storage.setItem("unisson-fx",effects?"on":"off");
+  paintEffects();
+  if(effects){
+    warmAudio();
+    if(prizePending)startDrums();
+    else playEffect("open");
+  }else{
+    stopPrizeAudio();
+    for(const clip of Object.values(soundClips))clip.pause();
+  }
 });
 soundButton.hidden=view!=="screen";
 soundButton.textContent="FX";
 soundButton.classList.add("audio-fx");
-soundButton.title="Activer les bruitages";
-soundButton.setAttribute("aria-label",soundButton.title);
+paintEffects();
 $("full").hidden=view!=="screen";
 document.body.dataset.view=view;
 if(view!=="control")mountDisco($("mirror"));
 const ambience=view==="screen"?setupAmbience({mount:$("stage-mix"),player,getContext:getAudioContext}):null;
+let pollInterval;
+function schedulePolls(){
+  if(view==="home")return;
+  clearInterval(pollInterval);
+  const interactive=state?.phase==="rating"||state?.phase==="show"&&state.target;
+  // Only the stage needs a fast feed of fresh reactions and votes.
+  const delay=view==="screen"?(interactive?440:820):1200;
+  pollInterval=setInterval(()=>{
+    if(!hostView||state?.host||!state)refresh();
+  },document.hidden?7200:delay);
+}
 if(view==="home"){
   el.innerHTML=home();
   enterScene(el.firstElementChild,"home");
@@ -1402,14 +1474,6 @@ if(view==="home"){
 }else{
   if(hostView&&!roomCode){el.innerHTML=hostGate();renderKey="host-gate";enterScene(el.firstElementChild,"gate");refreshSprites();stage?.refresh(true)}
   refresh();
-  let interval;
-  function schedulePolls(){
-    clearInterval(interval);
-    // A background tab still signals presence within the 14-second timeout.
-    interval=setInterval(()=>{
-      if(!hostView||state?.host||!state)refresh();
-    },document.hidden?7200:(view==="screen"?820:1200));
-  }
   schedulePolls();
   setInterval(()=>state&&clock(),130);
   document.addEventListener("visibilitychange",()=>{

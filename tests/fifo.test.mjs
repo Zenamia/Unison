@@ -94,6 +94,40 @@ function live(t,count,options={}){
     approve:(i,cold=false)=>request(approval(i),i,cold?{...data}:data)};
 }
 
+test("generation shows neutral progress and reserves provider diagnostics for the host",async t=>{
+  const f=live(t,2,{fail:1});
+  await Promise.all([f.approve(0),f.approve(1)]);
+  await f.drain();
+  await f.tick();
+  assert.equal(f.room.teams[0].progress,"Votre chanson prend vie…");
+  const player=(await f.request(undefined,0)).state;
+  assert.equal(player.me.progress,"Votre chanson prend vie…");
+  const other=(await f.request(undefined,1)).state;
+  assert.match(other.me.error,/régie/);
+  assert.doesNotMatch(JSON.stringify([player,other]),/Suno|Kie/i);
+  assert.match((await f.request()).state.teamErrors[other.me.id],/Kie/);
+});
+
+test("a saved room keeps its songs and translates only legacy provider feedback",()=>{
+  const room=studio(3);
+  const [active,short,mismatch]=room.teams;
+  active.progress="Suno compose et chante le morceau…";
+  active.draft.title="Suno mon ami";
+  short.error="Suno a renvoyé des versions de moins de 60 secondes. Les paroles sont conservées pour une nouvelle génération.";
+  mismatch.error="Les versions Suno s’écartent des paroles validées. Les paroles sont conservées pour une nouvelle génération.";
+  const engine=createEngine(room);
+  const host=engine.stateFor(true);
+  assert.equal(host.teams[0].progress,"Votre chanson prend vie…");
+  assert.equal(engine.stateFor(false,active).me.draft.title,"Suno mon ami");
+  for(const [team,reason] of [[short,/60 secondes/],[mismatch,/diffèrent/]]){
+    const player=engine.stateFor(false,team);
+    assert.equal(player.me.error,host.teamErrors[team.id]);
+    assert.match(player.me.error,reason);
+    assert.doesNotMatch(player.me.error,/Suno/i);
+    assert.equal(player.teams[0].progress,"Votre chanson prend vie…");
+  }
+});
+
 test("30 simultaneous approvals persist in submission order, dispatch in pairs and survive slow generations",async t=>{
   const f=live(t,30);
   const order=Array.from({length:30},(_,i)=>29-i);

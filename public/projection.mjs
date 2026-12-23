@@ -1,3 +1,4 @@
+import {reactions as reactionLabels} from "./encore.mjs";
 // One analyser feeds both the VU strip and the membranes. No beat timer.
 const $=id=>document.getElementById(id);
 const player=$("player"), video=$("projection-video");
@@ -49,7 +50,10 @@ function queueMeasure(){
 new ResizeObserver(queueMeasure).observe(player.querySelector(".concert-content"));
 document.fonts.addEventListener("loadingdone",queueMeasure);
 
-export function startProjection(performance,duration=60){
+export function startProjection(performance,duration=60,reactions={}){
+  clearAudience();
+  // Reopening a song must not celebrate reactions from its previous play.
+  previousVotes={...reactions};
   stageOn=true;
   prepareWoofers();
   const options=clips.filter(clip=>clip!==previousClip);
@@ -143,9 +147,40 @@ function quiet(){
   }
 }
 
-// A single light wash per audience poll, not one animation per tablet. The
-// dominant reaction selects the palette, while all five contribute intensity.
+// One short impact per poll. Each distinct reaction gets its own visible
+// counter, even when thirty tablets send several kinds of applause together.
 const lights=$("crowd-lights");
+const stage=player.querySelector(".concert-stage");
+const content=player.querySelector(".concert-content");
+const rally=document.createElement("div");
+rally.className="crowd-rally";
+rally.setAttribute("aria-live","polite");
+player.append(rally);
+const labels=Object.fromEntries(reactionLabels);
+const badges=new Map();
+function cheer(key,count){
+  const previous=badges.get(key);
+  if(previous){
+    clearTimeout(previous.timer);
+    previous.badge.remove();
+  }
+  const badge=document.createElement("div");
+  badge.className="crowd-pop";
+  badge.dataset.value=key;
+  const label=document.createElement("span");
+  const name=document.createElement("span");
+  name.textContent=labels[key];
+  const tally=document.createElement("strong");
+  tally.textContent="×"+count;
+  label.append(name,tally);
+  badge.append(label);
+  rally.append(badge);
+  const timer=setTimeout(()=>{
+    badge.remove();
+    badges.delete(key);
+  },2400);
+  badges.set(key,{badge,timer});
+}
 const gestures={
   fire:[{translate:"0 17%"},{translate:"0 0",offset:.5},{translate:"0 -16%"}],
   dance:[{translate:"-14% 0"},{translate:"10% 0"},{translate:"-3% 0"}],
@@ -154,22 +189,48 @@ const gestures={
   love:[{scale:1.09},{scale:.94},{scale:1.05},{scale:.96},{scale:1}]
 };
 const palettes=Object.keys(gestures);
-let previousVotes;
+let previousVotes={},impact=[];
+function stopImpact(){
+  for(const animation of impact)animation.cancel();
+  impact=[];
+}
+reduced.addEventListener("change",stopImpact);
+function clearAudience(){
+  stopImpact();
+  delete lights.dataset.effect;
+  for(const {timer} of badges.values())clearTimeout(timer);
+  badges.clear();
+  rally.replaceChildren();
+  previousVotes={};
+}
 export function pulseAudience(reactions){
   if(!stageOn)return;
   let strongest=0,total=0,kind;
   for(const key of palettes){
-    const count=Math.max(0,(reactions?.[key]||0)-(previousVotes?.[key]||0));
+    const count=(reactions?.[key]||0)-(previousVotes[key]||0);
+    if(count<=0)continue;
+    previousVotes[key]=reactions[key];
+    cheer(key,reactions[key]);
     if(count>strongest){kind=key;strongest=count;}
     total+=count;
   }
-  previousVotes={...reactions};
   if(!kind||reduced.matches)return;
+  stopImpact();
   lights.dataset.effect=kind;
   const brightness=Math.min(.92,.56+.06*total);
-  for(const animation of lights.getAnimations())animation.cancel();
-  lights.animate(gestures[kind],{duration:1230,easing:"ease-in-out"});
-  lights.animate([{opacity:0},{opacity:brightness,offset:.18},{opacity:0}],{duration:1230,easing:"ease-out"});
+  // The scenery takes most of the kick. Keep the transport stationary and
+  // move the lyrics only a few pixels, without forcing any new text layout.
+  impact=[
+    stage.animate([
+      {transform:"none"},{transform:"scale(1.035) translate(-.58%,.75%)"},
+      {transform:"scale(1.026) translate(.48%,-.6%)"},{transform:"scale(1.018) translate(-.31%,.42%)"},
+      {transform:"scale(1.012) translate(.16%,-.21%)"},{transform:"none"}
+    ],{duration:330,easing:"ease-out"}),
+    content.animate([{translate:"0"},{translate:"-.3% .85%"},{translate:".25% -.65%"},
+      {translate:"-.12% .32%"},{translate:"0"}],{duration:260,easing:"ease-out"}),
+    lights.animate(gestures[kind],{duration:1230,easing:"ease-in-out"}),
+    lights.animate([{opacity:0},{opacity:brightness,offset:.18},{opacity:0}],{duration:1230,easing:"ease-out"})
+  ];
 }
 export function playProjection(){
   if(video.hasAttribute("src"))video.play().catch(()=>{});
@@ -181,8 +242,7 @@ export function pauseProjection(){
 export function endProjection(){
   stageOn=false;
   pauseProjection();
-  previousVotes=null;
-  for(const animation of lights.getAnimations())animation.cancel();
+  clearAudience();
   if(video.hasAttribute("src")){
     video.removeAttribute("src");
     video.load();

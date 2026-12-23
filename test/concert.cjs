@@ -10,7 +10,7 @@ const tracks=[
   ["Les Cafés Serrés","Minuit à Casa",8],
   ["نجوم الأطلس","على إيقاع الدار البيضاء",16],
   ["Les As du Studio","Les cent cinquante-cinq mille aventures du grand maître des cafés du matin",19],
-].map(([name,title,avatar],i)=>({id:"band"+i,name,title,avatar,ready:true,online:true,work:"done",selected:0,trackVersion:12345,tracks:1}));
+].map(([name,title,avatar],i)=>({id:"band"+i,name,title,avatar,style:["rock","chaabi","disco"][i],ready:true,online:true,work:"done",selected:0,trackVersion:12345,tracks:1}));
 const lyrics=[
   ["Encore un dernier café","La lune a pris le dernier taxi","Et Casa rallume ses néons","Quatre étages, deux gobelets"],
   ["ضحكنا ونسينا الوقت","والدار البيضاء كاتغنّي معانا","كلشي فرحان حتى للصباح","غادي نغنيوها كاملين"],
@@ -34,7 +34,8 @@ async function test(browser){
           const i=tracks.findIndex(t=>t.id===body.team);
           tracks[i].heard=true;
           game.target=body.team;
-          game.reactions={};
+          // A replay has votes from the first performance, not new arrivals.
+          game.reactions=i===1?{fire:5}:{};
           game.performance={lines:lyrics[i],cues:i===2?[]:lyrics[i].map((text,n)=>({text,start:n*6,end:n*6+5.9}))};
         }else if(body.action==="vote")game.phase="rating";
       }
@@ -45,9 +46,9 @@ async function test(browser){
       if(!pathname.endsWith("/selected"))assert.equal(req.headers()["x-live-host"],"fixture");
       return route.fulfill({path:localTrack,contentType:"audio/mpeg"});
     }
-    if(pathname.startsWith("/api/live/poster/")){
-      // Simulate an authorised photo without involving a camera or provider.
-      return route.fulfill({path:root+"/art/console-vinyl.webp",contentType:"image/webp"});
+    if(pathname.startsWith("/api/live/poster")){
+      errors.push("Unexpected photo request");
+      return route.abort();
     }
     const file=resolve(root,pathname==="/ecran"?"live.html":"."+pathname);
     if(!file.startsWith(root+"/")||!existsSync(file))return route.abort();
@@ -83,6 +84,14 @@ async function test(browser){
       }
       const player=document.getElementById("player");
       if(player.scrollHeight>innerHeight+2)bad.push("player scroll");
+      for(const badge of player.querySelectorAll(".crowd-pop")){
+        const b=badge.getBoundingClientRect();
+        for(const node of player.querySelectorAll("button,input,#player-title,[id^=lyric-]")){
+          const r=node.getBoundingClientRect();
+          if(r.width&&r.height&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)
+            bad.push("crowd over "+(node.id||node.dataset.control));
+        }
+      }
       return bad;
     });
     if(shots)await page.screenshot({path:shots+"/"+label+"-"+w+".jpg",quality:90,type:"jpeg"});
@@ -106,26 +115,42 @@ async function test(browser){
   assert.equal(await page.locator("#show-audio").evaluate(node=>node.volume),0);
   await page.locator("#volume").press("End");
   await click("pause");
-  game.reactions={dance:3};
-  await update();
+  game.reactions={dance:29,love:4,laugh:1,clap:2,fire:7};
+  const badges=page.locator(".crowd-pop");
+  await Promise.all([
+    page.waitForFunction(()=>document.querySelector(".concert-stage").getAnimations().length>0),
+    update()
+  ]);
   await page.waitForSelector('#crowd-lights[data-effect="dance"]');
+  assert.equal(await badges.count(),5);
+  assert.equal(await page.textContent('.crowd-pop[data-value="dance"] strong'),"×29");
+  assert.equal(await page.textContent('.crowd-pop[data-value="love"]'),"Coup de cœur×4");
   await page.waitForTimeout(1150);
   await geometry(1280,720,"french");
   await click("pause");
   for(const [w,h] of [[1024,768],[390,844],[844,390],[1366,600],[1920,1080]])await geometry(w,h,"french");
-  game.teamPosters={band0:{show:true,version:"photo1",style:"rock",ai:true}};
+  const sleeve=page.locator('#player-poster canvas[data-version="avatar"]');
+  assert.equal(await sleeve.getAttribute("aria-label"),"Pochette de "+tracks[0].name);
+  assert.deepEqual(await sleeve.evaluate(c=>[...c.getContext("2d").getImageData(1,1439,1,1).data]),[40,12,22,255]);
+  await badges.first().waitFor({state:"detached"});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  game.reactions.love++;
   await update();
-  await page.waitForSelector('#player-poster canvas[data-version="photo1"]');
-  game.teamPosters={};
-  await update();
-  await page.waitForSelector('#player-poster canvas[data-version="avatar"]');
+  await page.waitForSelector('.crowd-pop[data-value="love"]');
+  assert.equal(await badges.count(),1,"Unchanged totals must not repeat");
+  assert.equal(await badges.textContent(),"Coup de cœur×5");
+  assert.equal(await page.locator(".concert-stage").evaluate(el=>el.getAnimations().length),0);
   await click("stop");
   assert.equal(await page.locator("#show-audio").evaluate(node=>node.currentTime),0);
   await click("close");
+  assert.equal(await badges.count(),0);
+  await page.emulateMedia({reducedMotion:"no-preference"});
   for(const i of [1,2]){
     await play(i);
+    await update();
     await seek(8);
     await page.waitForTimeout(700);
+    assert.equal(await badges.count(),0,"Old reactions stay quiet on replay");
     if(i===1)assert.equal(await page.textContent("#lyric-current"),lyrics[1][1]);
     else assert.ok(lyrics[i].includes(await page.textContent("#lyric-current")));
     await click("pause");
@@ -144,7 +169,7 @@ async function test(browser){
   await page.waitForSelector("body[data-phase=rating]");
   assert.equal(await page.locator("#player[open]").count(),0);
   assert.deepEqual(errors,[]);
-  console.log("Stage ready • cover consent, two-track cache, bass, reactions, transport, FR/AR captions, untimed fallback and vote");
+  console.log("Stage ready • local sleeve, two-track cache, bass, reactions, transport, FR/AR captions, untimed fallback and vote");
 }
 (async()=>{
   if(shots)mkdirSync(shots,{recursive:true});
